@@ -74,6 +74,12 @@ describe("auditEventSchema", () => {
     ).toBe(false);
   });
 
+  it("rejects holding and watchlist events that only the database triggers write", () => {
+    for (const action_type of ["ADD_STOCK", "EDIT_HOLDING", "DELETE_HOLDING", "ADD_WATCHLIST", "REMOVE_WATCHLIST"]) {
+      expect(auditEventSchema.safeParse({ action_type, entity_type: "portfolio" }).success).toBe(false);
+    }
+  });
+
   it("rejects a non-UUID entity_id instead of letting Postgres 500", () => {
     const result = auditEventSchema.safeParse({
       action_type: "LOGIN",

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { logAuditEvent, type AuditEventInput } from "@/lib/client/audit";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useLiveQuotes } from "@/lib/hooks/use-live-market";
 import type { MarketQuote } from "@/lib/market/types";
@@ -51,16 +50,8 @@ async function accountClient(accountId: string | undefined) {
   return { supabase, accountId };
 }
 
-async function logAccountEvent(
-  supabase: ReturnType<typeof createClient>,
-  accountId: string,
-  event: AuditEventInput
-) {
-  if (useAppStore.getState().user?.id !== accountId) return;
-  const { data } = await supabase.auth.getUser();
-  if (data.user?.id !== accountId || useAppStore.getState().user?.id !== accountId) return;
-  await logAuditEvent(event);
-}
+// ADD_STOCK, EDIT_HOLDING and DELETE_HOLDING audit rows come only from the
+// log_portfolio_changes database trigger; posting them here duplicated them (#224).
 
 export function usePortfolio() {
   const queryClient = useQueryClient();
@@ -132,17 +123,6 @@ export function usePortfolio() {
         if (error) {
           throw error;
         }
-
-        await logAccountEvent(supabase, accountId, {
-          actionType: "EDIT_HOLDING",
-          entityType: "portfolio",
-          entityId: payload.id,
-          newValues: {
-            ticker: payload.ticker,
-            quantity: payload.quantity,
-            avg_buy_price: payload.avg_buy_price,
-          },
-        }).catch(() => undefined);
         return;
       }
 
@@ -161,16 +141,6 @@ export function usePortfolio() {
       if (error) {
         throw error;
       }
-
-      await logAccountEvent(supabase, accountId, {
-        actionType: "ADD_STOCK",
-        entityType: "portfolio",
-        newValues: {
-          ticker: payload.ticker,
-          quantity: payload.quantity,
-          avg_buy_price: payload.avg_buy_price,
-        },
-      }).catch(() => undefined);
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["portfolio", "holdings"] });
@@ -181,7 +151,6 @@ export function usePortfolio() {
     mutationKey: ["portfolio", "remove", userId],
     retry: false,
     mutationFn: async (id: string) => {
-      const existingRow = holdings.find((row) => row.id === id);
       const { supabase, accountId } = await accountClient(userId);
       const { error } = await supabase
         .from("portfolio_holdings")
@@ -191,13 +160,6 @@ export function usePortfolio() {
       if (error) {
         throw error;
       }
-
-      await logAccountEvent(supabase, accountId, {
-        actionType: "DELETE_HOLDING",
-        entityType: "portfolio",
-        entityId: id,
-        oldValues: { ticker: existingRow?.ticker ?? null },
-      }).catch(() => undefined);
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["portfolio", "holdings"] });
