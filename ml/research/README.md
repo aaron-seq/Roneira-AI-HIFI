@@ -87,12 +87,9 @@ or an uncalibrated confidence field is insufficient evidence for fees.
 
 ## Numerical correction
 
-Random Forest and Technical rules now share simple rolling RSI boundary handling:
-after 14 finite changes, all gains/no losses=100, all losses/no gains=0 and
-no movement=50. Missing data and warm-up stay unavailable. This fixes loss of the
-current RF feature origin in sustained rises/flat histories (issue 172).
-Persisted sequence feature extraction is unchanged: changing its trained RSI
-encoding without a versioned retrain would violate artifact compatibility.
+Random Forest and Technical rules share the RSI boundary handling described in
+the [model guide](../MODELS.md#training-and-leakage-boundaries). It keeps the
+current RF feature origin in sustained rises and flat histories (issue 172).
 
 Run `../.venv/bin/python -m pytest tests -q` from `ml/`. Offline tests use synthetic
 inputs to verify numerical, timestamp and cache invariants; they do not establish

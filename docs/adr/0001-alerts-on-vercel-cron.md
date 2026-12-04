@@ -7,7 +7,8 @@
 
 Users can set a price alert on any watchlist row (`watchlist.alert_price`), and
 the UI shows it, but nothing has ever evaluated one: no part of the stack runs on
-a schedule. `apscheduler` is in `ml/requirements.txt` but unused, and the ML
+a schedule. `apscheduler` was in `ml/requirements.txt` but unused (removed from
+ml/requirements.txt on 2026-12-05), and the ML
 service's free Render/Railway tier sleeps after 15 idle minutes, so an
 in-process scheduler there would not fire while users are away, which is the
 only time an alert matters.

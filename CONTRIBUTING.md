@@ -1,7 +1,8 @@
 # Contributing to Roneira AI HIFI
 
-Start with the [README](README.md), [product plan](docs/product/README.md) and
-[delivery record](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/189).
+Start with the [README](README.md) and [product plan](docs/product/README.md).
+Current work is tracked in [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5)
+and [Project #16](https://github.com/users/aaron-seq/projects/16).
 Search existing issues and PRs before starting work. An issue marked ready may
 still require a product or architecture decision; read its acceptance criteria.
 
@@ -16,25 +17,16 @@ configuration and the two development servers. The maintained surfaces are
 
 ## Development Setup
 
-Use Node >=22.12, npm >=9 and Python 3.11. The ML requirements are declared in
-[ml/requirements.txt](ml/requirements.txt); use the committed npm lockfile with
-`npm ci`. Keep the same private `ML_SERVICE_TOKEN` in the web and ML environments.
+The [README quickstart](README.md#getting-started) covers versions, Windows
+commands, configuration and local Supabase. In addition:
 
-On Windows, create the environment with `py -3.11 -m venv .venv` and activate it
-with `.venv\Scripts\Activate.ps1`. Other setup steps are in the README.
-
-Local Supabase needs Docker. `npx supabase start` applies local migrations and
-[synthetic seed accounts](supabase/seed.sql); Studio is at
-http://127.0.0.1:54323. Copy the local URL/keys privately using
-`npx supabase status`. Use `npx supabase stop` to stop the stack.
-`npx supabase db reset` destroys and rebuilds that local database: preserve any
-valuable local data before using it.
-
-For a hosted development project, follow [Supabase deployment](DEPLOYMENT.md#1-supabase)
-and verify the target before applying pending migrations. Never run the local
-seed, test bootstrap or disposable regression fixtures against a hosted project.
-Docker runs the local database and integration tests; the web/ML development
-servers run directly. The removed legacy Compose stack is not a supported setup.
+- Supabase Studio runs at http://127.0.0.1:54323. Stop the local stack with
+  `npx supabase stop`.
+- `npx supabase db reset` destroys and rebuilds the local database. Save any
+  local data you need first.
+- For a hosted development project, follow [Supabase deployment](DEPLOYMENT.md#1-supabase)
+  and check the target before applying pending migrations. Never run the local
+  seed, test bootstrap or disposable regression fixtures against a hosted project.
 
 If Docker Desktop on Windows fails with “The file cannot be accessed by the
 system”, stale sockets may remain under `%LOCALAPPDATA%\Docker\run` or
@@ -129,19 +121,20 @@ Keep secrets, restricted data and sensitive findings out of public metadata.
 
 Review correctness, authorization, financial invariants, failure behavior and test
 strength. Respond to feedback with evidence and keep the PR description aligned
-with its final scope. The existing contribution policy calls for one maintainer
-on bug/dependency changes, two on features, all maintainers on breaking changes,
-and security review on security fixes. Actual branch enforcement is a separate
-repository setting; agent reviews do not substitute for required human approval.
+with its final scope. The owner reviews each PR. Agent reviews and passing CI
+do not replace human approval. Branch protection is a separate repository
+setting.
 
 ## Release Process
 
 A merged PR is not proof of deployment or safe public operation. Follow
 [Deployment](DEPLOYMENT.md), record the actual target and verification, and keep
-[release evidence](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/188) separate
-from CI. Confirm authorization before publishing, changing hosted resources or
-promoting models. This repository does not document an automatic version-bump
-or commercial-launch process.
+release evidence separate from CI. Confirm authorization before publishing,
+changing hosted resources or promoting models. A reproducible defect or a
+financial/security invariant failure blocks its release. Roll back the affected
+feature, model or feed without deleting user records or private history. This
+repository does not document an automatic version-bump or commercial-launch
+process.
 
 ## Community Guidelines
 
