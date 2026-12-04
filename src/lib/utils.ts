@@ -30,15 +30,6 @@ export function formatPercent(value: number, decimals: number = 2): string {
   return `${value >= 0 ? "+" : ""}${value.toFixed(decimals)}%`;
 }
 
-/** Format large numbers with K/M/B suffixes */
-export function formatCompact(value: number): string {
-  if (Math.abs(value) >= 1e12) return `${(value / 1e12).toFixed(2)}T`;
-  if (Math.abs(value) >= 1e9) return `${(value / 1e9).toFixed(2)}B`;
-  if (Math.abs(value) >= 1e6) return `${(value / 1e6).toFixed(2)}M`;
-  if (Math.abs(value) >= 1e3) return `${(value / 1e3).toFixed(2)}K`;
-  return value.toFixed(2);
-}
-
 /** Format a number for display (tabular, 2 decimal places) */
 export function formatPrice(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -52,13 +43,6 @@ export function getPriceColor(value: number): string {
   if (value > 0) return "text-profit";
   if (value < 0) return "text-loss";
   return "text-[var(--color-text-muted)]";
-}
-
-/** Get background tint class based on value */
-export function getPriceBgColor(value: number): string {
-  if (value > 0) return "bg-profit-subtle";
-  if (value < 0) return "bg-loss-subtle";
-  return "";
 }
 
 /** Get signal badge class */
@@ -83,34 +67,4 @@ export function isIndianTicker(ticker: string): boolean {
 /** Get currency for a ticker */
 export function getTickerCurrency(ticker: string): "INR" | "USD" {
   return isIndianTicker(ticker) ? "INR" : "USD";
-}
-
-/** Debounce a function */
-export function debounce<T extends (...args: unknown[]) => void>(
-  func: T,
-  wait: number
-): (...args: Parameters<T>) => void {
-  let timeout: ReturnType<typeof setTimeout>;
-  return (...args: Parameters<T>) => {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => func(...args), wait);
-  };
-}
-
-/** Get confidence color based on score (0-100) */
-export function getConfidenceColor(score: number): string {
-  if (score >= 80) return "#2ECC71"; // Emerald green
-  if (score >= 60) return "#F39C12"; // Amber
-  if (score >= 40) return "#E67E22"; // Orange
-  return "#E74C3C"; // Red
-}
-
-/** Generate letter avatar from company name */
-export function getLetterAvatar(name: string): string {
-  return name
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .substring(0, 2)
-    .toUpperCase();
 }
