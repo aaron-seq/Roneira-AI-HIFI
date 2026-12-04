@@ -22,25 +22,10 @@ export function useStockSearch(query: string) {
 
 export function usePredictionMutation() {
   return useMutation({
-    mutationFn: async (payload: {
+    mutationFn: (payload: {
       ticker: string;
       timeframe: string;
       model_type: string;
-    }) => {
-      const response = await fetch("/api/predict", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || "Prediction request failed");
-      }
-
-      return (await response.json()) as PredictionResult;
-    },
+    }) => fetchJson<PredictionResult>("/api/predict", payload),
   });
 }

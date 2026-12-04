@@ -57,6 +57,16 @@ describe("live quote request behavior", () => {
     expect(result.current.data).toBeUndefined();
   });
 
+  it("keeps the HTTP status and the server's error code on the thrown error", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(
+      { error: "Market service is not configured.", code: "ML_SERVICE_CONFIGURATION_ERROR" }, { status: 503 },
+    )));
+    const { result } = renderHook(() => useMarketOverviewData(), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toMatchObject({ status: 503, code: "ML_SERVICE_CONFIGURATION_ERROR" });
+  });
+
   it("accepts a legitimate empty result and recovers from an unavailable response on refetch", async () => {
     const fetch = vi.fn()
       .mockResolvedValueOnce(Response.json({}, { status: 502 }))

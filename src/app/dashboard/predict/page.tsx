@@ -17,6 +17,7 @@ import { StockSearch, type StockOption } from "@/components/prediction/StockSear
 import { ModelSpread } from "@/components/prediction/ModelSpread";
 import { SignalMeter } from "@/components/prediction/SignalMeter";
 import { PredictionSkeleton } from "@/components/ui/Skeletons";
+import { requestErrorCopy } from "@/lib/client/fetch-json";
 import { usePredictionMutation } from "@/lib/hooks/use-prediction";
 import { getTimeframeDays } from "@/lib/market/timeframe";
 import { cn, formatPercent, formatPrice, getPriceColor } from "@/lib/utils";
@@ -86,6 +87,7 @@ function PredictPageContent() {
   const predictionMutation = usePredictionMutation();
   const result = predictionMutation.data;
   const resultIsFallback = Boolean(result?.fallback || result?.model_status?.fallback);
+  const failure = requestErrorCopy(predictionMutation.error, "We could not complete this analysis. Try again, or choose another stock or model.");
 
   const resultMatchesControls = result && selectedStock?.symbol === result.ticker && timeframe === result.timeframe && model === result.model_used;
 
@@ -225,10 +227,9 @@ function PredictPageContent() {
         <div role="alert" className="card p-6">
           <h2 className="text-sm font-semibold" style={{ color: "var(--color-text-primary)" }}>Analysis unavailable</h2>
           <p className="mt-2 text-sm" style={{ color: "var(--color-text-muted)" }}>
-            We could not complete this analysis. Try again, or choose another stock or model.
-            No new estimate is available.
+            {failure.message} No new estimate is available.
           </p>
-          <button onClick={handleAnalyze} disabled={!selectedStock} className="btn-secondary mt-4">Try analysis again</button>
+          {failure.retry && <button onClick={handleAnalyze} disabled={!selectedStock} className="btn-secondary mt-4">Try analysis again</button>}
         </div>
       ) : (
         <AnimatePresence>

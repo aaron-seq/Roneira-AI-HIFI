@@ -169,6 +169,16 @@ describe("ML rejection and transport failures", () => {
       expect((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].redirect).toBe("error");
     });
 
+  it("reports an unknown history symbol as 404 without echoing upstream detail", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ detail: `Stock data not found: ${privateDetail}` }, 404)));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const response = await request("/api/market-data/history?symbol=NOPE.NS&interval=1day&range=1month");
+    expect(response.status).toBe(404);
+    const body = await response.json();
+    expect(body.code).toBe("ML_SYMBOL_NOT_FOUND");
+    expect(JSON.stringify(body)).not.toContain(privateDetail);
+  });
+
   it("retries the same key immediately after upstream recovery", async () => {
     const fetch = vi.fn().mockResolvedValueOnce(json({ detail: privateDetail }, 503))
       .mockImplementation(async () => json(rows(["^NSEI"])));

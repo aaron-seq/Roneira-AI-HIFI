@@ -12,6 +12,7 @@ import {
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
 import { CardGridSkeleton } from "@/components/ui/Skeletons";
 import { InsightsStories } from "@/components/insights/InsightsStories";
+import { requestErrorCopy } from "@/lib/client/fetch-json";
 import { useMarketOverviewData, useQuoteHistory } from "@/lib/hooks/use-live-market";
 import { buildMarketStories } from "@/lib/insights/stories";
 import { MARKET_OVERVIEW_SYMBOLS } from "@/lib/market/constants";
@@ -277,6 +278,7 @@ function MoverRow({ quote }: { quote: MarketQuote }) {
 
 export default function MarketOverviewPage() {
   const marketQuery = useMarketOverviewData();
+  const failure = requestErrorCopy(marketQuery.error, "Market quotes could not be refreshed. Retry to load the tracked instruments.");
   const allQuotes = marketQuery.data?.data ?? [];
   const insights = buildMarketStories({ configs: MARKET_OVERVIEW_SYMBOLS, quotes: allQuotes });
   const heroQuote = allQuotes.find((quote) => quote.symbol === HERO_SYMBOL);
@@ -302,8 +304,8 @@ export default function MarketOverviewPage() {
 
       <InsightsStories title="Market insights" insights={insights}
         state={marketQuery.isPending ? "loading" : marketQuery.isError ? "error" : "ready"}
-        onRetry={() => { void marketQuery.refetch(); }} isRetrying={marketQuery.isFetching}
-        errorMessage="Market quotes could not be refreshed. Retry to load the tracked instruments." />
+        onRetry={failure.retry ? () => { void marketQuery.refetch(); } : undefined} isRetrying={marketQuery.isFetching}
+        errorMessage={failure.message} />
 
       {marketQuery.isPending ? (
         <div className="space-y-6">

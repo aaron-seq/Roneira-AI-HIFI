@@ -82,6 +82,25 @@ describe("market stories and quote availability", () => {
     expect((screen.getByRole("button", { name: "Retrying insights..." }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("explains configuration, session and rate-limit failures differently from an outage", () => {
+    const failures = {
+      outage: { status: 502, code: "ML_SERVICE_UNAVAILABLE", retry: true },
+      configuration: { status: 503, code: "ML_SERVICE_CONFIGURATION_ERROR", retry: false },
+      session: { status: 401, code: undefined, retry: false },
+      throttled: { status: 429, code: undefined, retry: true },
+    };
+    const messages: Record<string, string> = {};
+    for (const [name, { status, code, retry }] of Object.entries(failures)) {
+      const error = Object.assign(new Error(`Request failed: ${status}`), { status, code });
+      mock.market.mockReturnValue({ ...result(), data: undefined, isError: true, error });
+      render(<MarketOverviewPage />);
+      messages[name] = screen.getByRole("alert").textContent ?? "";
+      expect(screen.queryByRole("button", { name: "Retry insights" }) !== null).toBe(retry);
+      cleanup();
+    }
+    expect(new Set(Object.values(messages)).size).toBe(4);
+  });
+
   it("describes an empty snapshot as missing coverage and leaves the absent hero quote unavailable", () => {
     render(<MarketOverviewPage />);
     expect(screen.getByRole("region", { name: "Market insights" }).textContent).toContain("0 of 12 tracked regional indices");

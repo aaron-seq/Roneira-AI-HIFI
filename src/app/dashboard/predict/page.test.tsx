@@ -66,6 +66,32 @@ describe("Prediction request and result states", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it("explains configuration, unknown symbol, session and rate-limit failures, offering retry only where it can help", async () => {
+    const failures = {
+      outage: [502, { error: "Market service is temporarily unavailable.", code: "ML_SERVICE_UNAVAILABLE" }, true],
+      configuration: [503, { error: "Market service is not configured.", code: "ML_SERVICE_CONFIGURATION_ERROR" }, false],
+      notFound: [404, { error: "server text", code: "ML_SYMBOL_NOT_FOUND" }, false],
+      noHistory: [422, { error: "server text", code: "ML_INSUFFICIENT_DATA" }, false],
+      session: [401, { error: "Unauthorized" }, false],
+      throttled: [429, { error: "Too many requests" }, true],
+    } as const;
+    const messages: Record<string, string> = {};
+    for (const [name, [status, body, retry]] of Object.entries(failures)) {
+      vi.stubGlobal("fetch", vi.fn(async () => Response.json(body, { status })));
+      renderPage();
+      fireEvent.click(screen.getByRole("button", { name: "ANALYZE" }));
+      messages[name] = (await screen.findByRole("alert")).textContent ?? "";
+      expect(messages[name]).not.toContain("server text");
+      expect(screen.queryByRole("button", { name: "Try analysis again" }) !== null).toBe(retry);
+      cleanup();
+    }
+    for (const name of ["configuration", "notFound", "session", "throttled"]) {
+      expect(messages[name]).not.toBe(messages.outage);
+    }
+    expect(new Set([messages.configuration, messages.notFound, messages.session, messages.throttled]).size).toBe(4);
+    expect(messages.noHistory).toBe(messages.notFound);
+  });
+
   it("describes the selected model and separates excluded models from included estimates", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
       ...result,
