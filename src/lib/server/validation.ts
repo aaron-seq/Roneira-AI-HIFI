@@ -63,7 +63,7 @@ const tickerSchema = z
 const MAX_AUDIT_JSON_BYTES = 16_384;
 
 const boundedJson = z
-  .record(z.unknown())
+  .record(z.string(), z.unknown())
   .nullish()
   .refine(
     (value) =>
@@ -75,7 +75,9 @@ export const auditEventSchema = z.object({
   action_type: z.enum(AUDIT_ACTION_TYPES),
   entity_type: z.enum(AUDIT_ENTITY_TYPES),
   // Column is UUID; a non-UUID string used to surface as a Postgres 500.
-  entity_id: z.string().uuid().nullish(),
+  // z.guid() accepts any 8-4-4-4-12 hex like Postgres does; zod 4's z.uuid()
+  // would also reject ids with non-RFC 9562 version/variant bits.
+  entity_id: z.guid().nullish(),
   old_values: boundedJson,
   new_values: boundedJson,
 });

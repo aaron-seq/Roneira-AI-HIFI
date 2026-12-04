@@ -83,6 +83,15 @@ describe("auditEventSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("accepts any hex 8-4-4-4-12 id the Postgres uuid column accepts", () => {
+    const result = auditEventSchema.safeParse({
+      action_type: "LOGIN",
+      entity_type: "auth",
+      entity_id: "00000000-0000-0000-0000-000000000001",
+    });
+    expect(result.success).toBe(true);
+  });
+
   it("caps payload size so audit_log cannot be flooded", () => {
     const result = auditEventSchema.safeParse({
       action_type: "LOGIN",
@@ -126,5 +135,16 @@ describe("formatIssues", () => {
     if (!result.success) {
       expect(formatIssues(result.error)).toContain("timeframe");
     }
+  });
+
+  it("keeps the exact 400 text for messages this module owns", () => {
+    const ticker = predictRequestSchema.safeParse({ ticker: "AAPL/X", timeframe: "1month" });
+    const audit = auditEventSchema.safeParse({
+      action_type: "LOGIN",
+      entity_type: "auth",
+      new_values: { blob: "A".repeat(20_000) },
+    });
+    expect(ticker.success || formatIssues(ticker.error)).toBe("ticker: invalid ticker symbol");
+    expect(audit.success || formatIssues(audit.error)).toBe("new_values: payload exceeds 16384 bytes");
   });
 });
