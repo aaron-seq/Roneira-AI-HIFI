@@ -60,7 +60,6 @@ def main():
     parser.add_argument("--period", default="max")
     parser.add_argument("--tickers", default=",".join(DEFAULT_TICKERS))
     parser.add_argument("--horizon", type=int, default=30, help="Positive count of observed trading sessions")
-    parser.add_argument("--epochs", type=int, default=15)
     parser.add_argument(
         "--backend",
         default="auto",
@@ -91,11 +90,11 @@ def main():
 
     summary = {}
     if args.models in {"all", "lstm"}:
-        lstm = LSTMPredictor(epochs=args.epochs)
+        lstm = LSTMPredictor()
         summary["lstm"] = lstm.train_gradient_boost(frames, horizon_days=args.horizon)
 
     if args.models in {"all", "gan"}:
-        gan = GANPredictor(epochs=max(5, min(args.epochs, 15)))
+        gan = GANPredictor()
         summary["gan"] = gan.train_gradient_boost(frames, horizon_days=args.horizon)
 
     # These are inputs to the purged assessment fit, not a claim that the

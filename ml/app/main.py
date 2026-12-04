@@ -139,10 +139,6 @@ class PredictionResponse(BaseModel):
     excluded_components: list[dict] = Field(default_factory=list)
 
 
-class MarketDataRequest(BaseModel):
-    symbols: str
-
-
 class TTLCache:
     def __init__(self, ttl_seconds: int):
         self.ttl_seconds = ttl_seconds
@@ -233,9 +229,6 @@ def get_exchange_from_ticker(ticker: str) -> str:
         return "INDEX"
     else:
         return "NASDAQ"
-
-
-TIMEFRAME_DAYS = TIMEFRAME_SESSIONS  # compatibility for callers of the old name
 
 
 # ========== API Routes ==========
@@ -436,26 +429,6 @@ def market_data(symbols: str = "^NSEI,^BSESN,^IXIC,^GSPC"):
         results = [row for row in pool.map(quote, symbol_list) if row is not None]
 
     return {"data": results, "timestamp": datetime.now(timezone.utc).isoformat()}
-
-
-@app.get("/stock/{ticker}", dependencies=protected)
-def stock_details(ticker: str):
-    """Get detailed information for a single stock."""
-    df = fetch_stock_data(ticker)
-    company = get_company_info(ticker)
-    current_price = float(df["Close"].iloc[-1])
-
-    # Technical indicators
-    ta_result = ta_analyzer.analyze(df, 30)
-
-    return {
-        "ticker": ticker,
-        "company": company,
-        "current_price": current_price,
-        "exchange": get_exchange_from_ticker(ticker),
-        "indicators": ta_result.get("indicators", []),
-        "signal": ta_result.get("short_term_signal", {}),
-    }
 
 
 @app.get("/history", dependencies=protected)
