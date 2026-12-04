@@ -50,7 +50,7 @@ def generate(output: Path) -> dict:
                 "generator": "data/generate_synthetic.py", "real_market_data": False,
                 "purpose": "Numerical/schema tests only; not forecasting or investment evidence.",
                 "datasets": datasets}
-    (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     return manifest
 
 
