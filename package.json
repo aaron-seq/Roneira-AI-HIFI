@@ -32,7 +32,6 @@
     "geist": "^1.7.0",
     "lightweight-charts": "^4.2.3",
     "lucide-react": "^0.460.0",
-    "minimatch": "^11.0.10",
     "next": "^16.4.5",
     "react": "19.2.4",
     "react-dom": "19.2.4",
@@ -53,6 +52,11 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.3"
+  },
+  "overrides": {
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.8"
+    }
   },
   "engines": {
     "node": ">=22.12.0",
