@@ -1,20 +1,57 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 
-const identity = vi.hoisted(() => ({ user: { id: "admin-test" } as { id: string } | null, role: "admin" }));
+type Row = Record<string, unknown>;
+const db = vi.hoisted(() => ({
+  user: null as { id: string } | null,
+  tables: {} as Record<string, Row[]>,
+  failing: new Set<string>(),
+}));
+
+// Minimal PostgREST-like fake: honours eq/limit/single and count:"exact"/head.
+function query(table: string) {
+  const filters: Array<[string, unknown]> = [];
+  let limit = Infinity;
+  let count = false;
+  let head = false;
+  let cols = "";
+  const run = () => {
+    // Users queries are told apart so one can fail without breaking the caller's role lookup.
+    const name = table !== "users" ? table
+      : head ? (filters.length ? "admins-count" : "users-count")
+      : cols.includes("created_at") ? "users-list" : "users";
+    if (db.failing.has(name)) return { data: null, count: null, error: { message: `permission denied for table ${table}`, code: "42501" } };
+    const rows = (db.tables[table] ?? []).filter((row) => filters.every(([k, v]) => row[k] === v));
+    return { data: head ? null : rows.slice(0, limit), count: count ? rows.length : null, error: null };
+  };
+  const builder = {
+    select(columns = "", opts?: { count?: string; head?: boolean }) { cols = columns; count = opts?.count === "exact"; head = Boolean(opts?.head); return builder; },
+    eq(column: string, value: unknown) { filters.push([column, value]); return builder; },
+    order() { return builder; },
+    limit(n: number) { limit = n; return builder; },
+    async single() { const r = run(); return { ...r, data: r.data?.[0] ?? null }; },
+    then(resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) { return Promise.resolve(run()).then(resolve, reject); },
+  };
+  return builder;
+}
+
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
-  auth: { getUser: async () => ({ data: { user: identity.user } }) },
-  from: () => ({
-    select() { return this; }, eq() { return this; },
-    single: async () => ({ data: { role: identity.role } }),
-    order() { return this; },
-    limit: async () => ({ data: [] }),
-    then(resolve: (value: { count: number }) => void) { resolve({ count: 7 }); },
-  }),
+  auth: { getUser: async () => ({ data: { user: db.user } }) },
+  from: query,
 }) }));
 
 beforeEach(() => {
-  identity.user = { id: "admin-test" }; identity.role = "admin";
+  db.user = { id: "admin-0" };
+  // 20 users, 10 of them admins (admin-0 is the caller).
+  db.tables = {
+    users: Array.from({ length: 20 }, (_, n) => ({
+      id: n < 10 ? `admin-${n}` : `user-${n}`, username: `u${n}`, email: `u${n}@example.test`,
+      role: n < 10 ? "admin" : "user", created_at: `2026-10-${String(n + 1).padStart(2, "0")}`,
+    })),
+    audit_log: [],
+    prediction_history: Array.from({ length: 7 }, (_, n) => ({ id: `p${n}` })),
+  };
+  db.failing = new Set();
   vi.stubEnv("NODE_ENV", "production");
   vi.stubEnv("ML_BACKEND_URL", "https://ml.example.test");
   vi.stubEnv("ML_SERVICE_TOKEN", "");
@@ -23,8 +60,7 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(
 
 describe("admin health probe", () => {
   it.each(["anonymous", "ordinary"])("checks %s identity before probing", async (actor) => {
-    if (actor === "anonymous") identity.user = null;
-    else identity.role = "user";
+    db.user = actor === "anonymous" ? null : { id: "user-10" };
     vi.stubEnv("ML_BACKEND_URL", "");
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
@@ -53,7 +89,32 @@ describe("admin health probe", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const response = await GET();
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ predictionCount: 7, recentUsers: [], recentAudit: [], mlHealth: null });
+    expect(await response.json()).toMatchObject({ predictionCount: 7, recentAudit: [], mlHealth: null });
     if (failure === "configuration") expect(fetch).not.toHaveBeenCalled();
   });
+});
+
+describe("admin overview totals", () => {
+  beforeEach(() => { vi.stubGlobal("fetch", vi.fn(async () => Response.json({ status: "healthy" }))); });
+
+  it("counts all users and admins, not just the bounded recent lists", async () => {
+    db.tables.audit_log = Array.from({ length: 20 }, (_, n) => ({ id: `a${n}` }));
+    const response = await GET();
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect({ userCount: body.userCount, adminCount: body.adminCount }).toEqual({ userCount: 20, adminCount: 10 });
+    expect(body.recentUsers).toHaveLength(8);
+    expect(body.recentAudit).toHaveLength(8);
+  });
+
+  it.each(["users-list", "users-count", "admins-count", "audit_log", "prediction_history"])(
+    "a failing %s query is an error, not 200 with zeros",
+    async (name) => {
+      db.failing.add(name);
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const response = await GET();
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual({ error: "Failed to load admin overview" });
+    },
+  );
 });

@@ -23,22 +23,37 @@ export async function GET() {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const [{ data: users }, { data: audit }, { count: predictionCount }] =
-      await Promise.all([
-        supabase
-          .from("users")
-          .select("id, username, email, role, created_at")
-          .order("created_at", { ascending: false })
-          .limit(8),
-        supabase
-          .from("audit_log")
-          .select("id, user_id, action_type, entity_type, entity_id, old_values, new_values, ip_address, user_agent, created_at")
-          .order("created_at", { ascending: false })
-          .limit(8),
-        supabase
-          .from("prediction_history")
-          .select("id", { count: "exact", head: true }),
-      ]);
+    const results = await Promise.all([
+      supabase
+        .from("users")
+        .select("id, username, email, role, created_at")
+        .order("created_at", { ascending: false })
+        .limit(8),
+      supabase
+        .from("audit_log")
+        .select("id, user_id, action_type, entity_type, entity_id, old_values, new_values, ip_address, user_agent, created_at")
+        .order("created_at", { ascending: false })
+        .limit(8),
+      supabase
+        .from("prediction_history")
+        .select("id", { count: "exact", head: true }),
+      supabase.from("users").select("id", { count: "exact", head: true }),
+      supabase
+        .from("users")
+        .select("id", { count: "exact", head: true })
+        .eq("role", "admin"),
+    ]);
+    const failed = results.find((result) => result.error);
+    if (failed) {
+      throw failed.error;
+    }
+    const [
+      { data: users },
+      { data: audit },
+      { count: predictionCount },
+      { count: userCount },
+      { count: adminCount },
+    ] = results;
 
     let mlHealth: { status: string; uptime?: number; models_loaded?: Record<string, boolean> } | null = null;
     try {
@@ -50,8 +65,8 @@ export async function GET() {
     }
 
     return NextResponse.json({
-      userCount: users?.length ?? 0,
-      adminCount: users?.filter((row) => row.role === "admin").length ?? 0,
+      userCount: userCount ?? 0,
+      adminCount: adminCount ?? 0,
       predictionCount: predictionCount ?? 0,
       recentUsers: users ?? [],
       recentAudit: audit ?? [],
