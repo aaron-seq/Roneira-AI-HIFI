@@ -1,3 +1,5 @@
+import type { MLServiceError } from "@/lib/server/ml";
+
 /** A failed API response: the server's `error` text as message, plus HTTP status and stable `code`. */
 export type RequestError = Error & { status: number; code?: string };
 
@@ -30,7 +32,8 @@ export async function fetchJson<T>(url: string, postBody?: unknown): Promise<T> 
  * limiting, server errors and failures without a status (network, unknown).
  */
 export function requestErrorCopy(error: unknown, fallback: string): { message: string; retry: boolean } {
-  const { status, code } = (error ?? {}) as Partial<RequestError>;
+  // Typed against the server's codes, so renaming one there fails to compile here.
+  const { status, code } = (error ?? {}) as { status?: number; code?: MLServiceError["code"] };
   if (code === "ML_SERVICE_CONFIGURATION_ERROR") {
     return { message: "Market data is not set up on this deployment yet. Retrying will not help until the site operator configures it.", retry: false };
   }

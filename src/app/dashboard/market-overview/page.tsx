@@ -171,7 +171,7 @@ function HeroIndex({ quote }: { quote: MarketQuote | undefined }) {
           </ResponsiveContainer>
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-xs" style={{ color: "var(--color-text-faint)" }}>
-            {historyQuery.isPending ? "Loading chart..." : historyFailure ? historyFailure.message : "No chart data for this range"}
+            {historyQuery.isPending ? "Loading chart..." : historyFailure?.message ?? "No chart data for this range"}
             {historyFailure?.retry && (
               <button
                 onClick={() => { void historyQuery.refetch(); }}
