@@ -4,7 +4,8 @@
  * Extracted from `route.ts` files for the same reason as `market/timeframe.ts`:
  * Next.js validates the exports of a route module, so shared logic lives here.
  *
- * The enums below mirror the CHECK constraints in
+ * The enums below are the CHECK constraint values (or, for audit actions, the
+ * client-postable subset) from
  * `supabase/migrations/001_initial_schema.sql`. Without them a bad value reached
  * Postgres and came back as a 500; validating here turns that into a 400, and
  * keeps unbounded JSON out of the append-only audit_log.
@@ -15,7 +16,8 @@ import { TIMEFRAME_DAYS } from "@/lib/market/timeframe";
 /**
  * The audit_log.action_type values a client may post to /api/audit-log.
  * Holding and watchlist changes are written only by database triggers (#224);
- * LOGIN, SIGNUP and RUN_PREDICTION only by the server, so a client cannot forge them.
+ * LOGIN and RUN_PREDICTION only by server routes, and SIGNUP only by the
+ * on_auth_user_created trigger, so a client cannot forge them.
  */
 export const AUDIT_ACTION_TYPES = [
   "LOGOUT",

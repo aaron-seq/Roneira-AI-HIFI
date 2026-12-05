@@ -1,6 +1,7 @@
 -- Run as database owner after all migrations on a disposable database (#224).
--- Each holding/watchlist write must append exactly one trigger-generated audit
--- row; clients no longer report these events. Every fixture is rolled back.
+-- Each holding change and watchlist insert/delete must append exactly one
+-- trigger-generated audit row; clients no longer report these events. A watchlist
+-- UPDATE appends none. Every fixture is rolled back.
 BEGIN;
 
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
@@ -48,7 +49,7 @@ BEGIN
     WHERE entity_id = watched AND user_id = account AND action_type = 'ADD_WATCHLIST') = 1,
     'the watchlist insert row must be ADD_WATCHLIST';
 
-  -- No watchlist UPDATE trigger: the client's PRICE_ALERT report is the one row.
+  -- The watchlist audit trigger has no UPDATE case: the client's PRICE_ALERT report is the one row.
   UPDATE public.watchlist SET alert_price = 12 WHERE id = watched;
   ASSERT (SELECT count(*) FROM public.audit_log) = expected,
     'a watchlist update must not append a trigger row beside the client PRICE_ALERT';

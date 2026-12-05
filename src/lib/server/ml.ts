@@ -4,7 +4,7 @@ type FailureReason = "missing_backend_url" | "invalid_backend_url" | "missing_se
 // Fixed messages per code: upstream detail text is never passed through.
 const FAILURES = {
   configuration: { status: 503, code: "ML_SERVICE_CONFIGURATION_ERROR", message: "Market service is not configured." },
-  // Only for callers that opt in with `symbolErrors` (see fetchMLJson).
+  // notFound and insufficientData: only for callers that opt in with `symbolErrors` (see fetchMLJson).
   notFound: { status: 404, code: "ML_SYMBOL_NOT_FOUND", message: "No market data was found for this symbol." },
   insufficientData: { status: 422, code: "ML_INSUFFICIENT_DATA", message: "This symbol does not have enough usable price history for this request." },
   unavailable: { status: 502, code: "ML_SERVICE_UNAVAILABLE", message: "Market service is temporarily unavailable." },

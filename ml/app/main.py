@@ -182,8 +182,9 @@ def fetch_stock_data(ticker: str, period: str = "1y", interval: str = "1d") -> p
         return cached.copy()
 
     try:
-        # raise_errors separates "Yahoo has no prices for this symbol" from a
-        # network failure or rate limit, which yfinance otherwise logs and hides.
+        # raise_errors makes yfinance raise network and parse failures, which it
+        # otherwise logs and turns into an empty frame. YFTickerMissingError means
+        # Yahoo has no prices for this symbol, period or interval.
         df = yf.Ticker(ticker).history(period=period, interval=interval, raise_errors=True)
     except YFTickerMissingError as e:
         logger.warning(f"No market data for {ticker}: {e}")

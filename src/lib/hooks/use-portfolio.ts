@@ -50,8 +50,8 @@ async function accountClient(accountId: string | undefined) {
   return { supabase, accountId };
 }
 
-// ADD_STOCK, EDIT_HOLDING and DELETE_HOLDING audit rows come only from the
-// log_portfolio_changes database trigger; posting them here duplicated them (#224).
+// Holding audit rows (ADD_STOCK, EDIT_HOLDING, DELETE_HOLDING) are written by the
+// log_portfolio_changes database trigger, so these mutations post none (#224).
 
 export function usePortfolio() {
   const queryClient = useQueryClient();

@@ -29,7 +29,8 @@ export async function fetchJson<T>(url: string, postBody?: unknown): Promise<T> 
 
 /**
  * User-facing copy for a failed request. Retry is offered only for rate
- * limiting, server errors and failures without a status (network, unknown).
+ * limiting, server errors other than a configuration error, and failures
+ * without a status (network, unknown).
  */
 export function requestErrorCopy(error: unknown, fallback: string): { message: string; retry: boolean } {
   // Typed against the server's codes, so renaming one there fails to compile here.
