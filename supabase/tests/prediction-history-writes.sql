@@ -82,7 +82,6 @@ END;
 $$;
 
 -- The admin overview counts every row through its existing SELECT policy.
-RESET ROLE;
 UPDATE public.users SET role = 'admin' WHERE id = 'a1760000-0000-0000-0000-000000000002';
 SELECT set_config('request.jwt.claim.sub', 'a1760000-0000-0000-0000-000000000002', true);
 SET LOCAL ROLE authenticated;
