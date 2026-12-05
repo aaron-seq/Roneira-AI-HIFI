@@ -13,16 +13,13 @@ import { z } from "zod";
 import { TIMEFRAME_DAYS } from "@/lib/market/timeframe";
 
 /**
- * Client-reportable subset of the audit_log.action_type CHECK constraint.
- * ADD_STOCK, EDIT_HOLDING, DELETE_HOLDING, ADD_WATCHLIST and REMOVE_WATCHLIST
- * are written only by the portfolio/watchlist database triggers (#224).
+ * The audit_log.action_type values a client may post to /api/audit-log.
+ * Holding and watchlist changes are written only by database triggers (#224);
+ * LOGIN, SIGNUP and RUN_PREDICTION only by the server, so a client cannot forge them.
  */
 export const AUDIT_ACTION_TYPES = [
-  "RUN_PREDICTION",
-  "LOGIN",
   "LOGOUT",
   "PRICE_ALERT",
-  "SIGNUP",
   "SETTINGS_CHANGE",
 ] as const;
 
