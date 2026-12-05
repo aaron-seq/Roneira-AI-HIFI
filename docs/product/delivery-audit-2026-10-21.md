@@ -1,6 +1,6 @@
 # Complete delivery and review audit — 2026-10-21
 
-Historical snapshot. All issues listed here were closed by 2026-10-27 (37 archived as not planned). Current work is tracked in [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5) and [Project #16](https://github.com/users/aaron-seq/projects/16). The open-issue, PR-by-PR, management and refresh sections were removed on 2026-12-05; see Git history and GitHub for them.
+Historical snapshot: each issue's status is as recorded on 2026-10-21; GitHub has its current state. Current work is tracked in [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5) and [Project #16](https://github.com/users/aaron-seq/projects/16). The open-issue, PR-by-PR, management and refresh sections were removed from this file; see Git history and GitHub for them.
 
 Implementation baseline: [`9049f8c`](https://github.com/aaron-seq/Roneira-AI-HIFI/commit/9049f8c441e0f9ecd0ca4243d11f123a51751625). [Live master dashboard #189](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/189) · [ADR index](../adr/README.md) · [Decision review #198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198).
 

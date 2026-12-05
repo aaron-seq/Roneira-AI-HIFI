@@ -107,8 +107,10 @@ These screenshots use synthetic component fixtures, not live holdings or forecas
 
 Use the documented Python virtual environment, then `npm run lint`,
 `npm run type-check`, `npm run test:web`, `npm run build`, and
-`cd ml && python -m pytest tests -q`. Explicit retraining into a candidate directory:
-`ML_MODEL_DIR=.cache/candidates/h30 python train_models.py --models all --backend gradient-boost --period 10y --horizon 30`.
+`cd ml && python -m pytest tests -q`. The shipped bundle was retrained into
+`artifacts/generated` with
+`python train_models.py --models all --backend gradient-boost --period 10y --horizon 30`;
+the [model guide](../ml/MODELS.md) shows how to train into a candidate directory instead.
 Do not retrain as an environment-startup side effect.
 
 Ship code, UI, model files and metadata together. Reverting the complete change restores

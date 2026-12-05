@@ -66,8 +66,7 @@ def main():
         choices=["auto", "gradient-boost", "tensorflow"],
         help=(
             "auto (default) uses the validated gradient-boost pipeline. "
-            "The optional TensorFlow trainers are experimental and disabled "
-            "until their preprocessing and validation contracts are corrected."
+            "tensorflow exits with an error: there is no validated neural trainer."
         ),
     )
     args = parser.parse_args()

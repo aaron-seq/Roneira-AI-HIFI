@@ -74,7 +74,7 @@ removes the stories/additive fields; there is no schema or data migration.
 
 ## Validation and reproduction
 
-The current suites pass 312 web tests and 202 ML tests, plus lint, type checks and the production build.
+At the time, the suites passed 312 web tests and 202 ML tests, plus lint, type checks and the production build.
 Financial regressions cover signed/flat/unknown comparisons, missing quotes, invalid
 FX/holdings, overflow, zero cost basis, partial-book denominators and the mixed
 invalid comparison baseline. Hook/page tests cover loading, quote failure/retry,

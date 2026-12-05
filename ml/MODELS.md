@@ -22,7 +22,7 @@ change rather than pointing the application at an assessment output directory.
 | Random Forest | 200 bagged trees, maximum depth 12, returns and technical features | Fits the requested horizon on the supplied historical window | A learned return estimate and its influential features | Retrains per request; history and resolved labels limit validation |
 | LSTM | Gradient-boosted regression over 60 ordered feature rows | Offline, for a recorded session horizon | A learned sequence-feature point estimate | Requires a compatible artifact; requesting another horizon uses a flagged fallback |
 | GAN | Gradient-boosted regression over 30 feature rows | Offline, for a recorded session horizon | A second learned sequence-feature point estimate | Ignores latent noise; produces no simulated paths or calibrated interval |
-| Technical | Fixed indicator rules (RSI, MACD, Bollinger, EMA, Stochastic, ADX, Supertrend, Ichimoku, Anchored VWAP) | None | Indicator votes with trend and volume context | A heuristic price projection; no trained forecast accuracy |
+| Technical | Fixed indicator rules (RSI, MACD, Bollinger, EMA, Stochastic RSI, ADX, Supertrend, Ichimoku, Anchored VWAP) | None | Indicator votes with trend and volume context | A heuristic price projection; no trained forecast accuracy |
 | PVD Momentum | Fixed price/volume derivative rules | None | Momentum and volume context | Rule thresholds and confidence are heuristics |
 | Ensemble | Available Random Forest, Technical, PVD Momentum and LSTM results | Inherits member training | Member estimates, disagreement and effective weights | Excludes fallback members; fewer members change the blend |
 

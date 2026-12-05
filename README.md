@@ -80,7 +80,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 | Variables | Use |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser/server access to the selected Supabase project |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only: username login and trusted snapshot/audit writes; never expose it to the browser |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only operations, including username login, trusted snapshot/audit writes and the alert cron; never expose it to the browser |
 | `ML_BACKEND_URL`, `ML_SERVICE_TOKEN` | Server-to-server ML URL and shared token |
 | `ML_MODEL_DIR` | Model artifact directory, relative to `ml/` unless absolute |
 | `TWELVE_DATA_API_KEY`, `ALPHA_VANTAGE_API_KEY`, `FINNHUB_API_KEY`, `NEWS_API_KEY` | Optional provider access, subject to plan permissions |

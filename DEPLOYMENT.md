@@ -18,11 +18,12 @@ Request routing and trust boundaries are described in
 ## 1. Supabase
 
 1. Create a project at https://supabase.com.
-2. Apply `supabase/migrations/*.sql` **in filename order**, 001 through 015
+2. Apply every `supabase/migrations/*.sql` file **in filename order**
    (`004` is absent). For CLI deployment, link the intended project with
    `npx supabase link --project-ref <project-ref>` before `npx supabase db push`.
-   - 007 and 008 fix admin-policy recursion and anon username lookup; the admin
-     dashboard and username login break without them (see
+   - 007 fixes admin-policy recursion, which breaks every request touching
+     users, holdings, transactions and audit_log; 008 fixes anon username
+     lookup, without which username login breaks (see
      [Architecture](ARCHITECTURE.md#database-supabase-postgres)). 009 makes
      `audit_log` append-only via triggers, even for a `service_role` connection.
    - 010 locks self-edits of the user role. 011 and 012 add price-alert state and
@@ -244,8 +245,7 @@ nonempty `candles` array. HTTP 200 alone does not prove the first. Twelve Data
 errors are ignored, and the ML service drops symbols that yfinance cannot fetch.
 If the ML service answers but no provider returns the symbol, the quote request
 returns 200 with an empty `data` array, cached for 60 seconds. A history request
-in the same situation returns 502 `ML_SERVICE_UNAVAILABLE`, because the ML
-service answers 404. An HTTP 200 from the backend's
+in the same situation returns an error status instead of empty candles. An HTTP 200 from the backend's
 `/health` endpoint does not exercise these authenticated provider calls. Do not
 post the shared token while collecting diagnostics.
 
