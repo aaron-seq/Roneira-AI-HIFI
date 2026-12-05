@@ -1,5 +1,5 @@
 -- Prediction history is written only by the authenticated /api/predict route,
--- through the caller's own session (#202). Nothing updates or deletes it.
+-- through the caller's own session (#202). No client role updates or deletes it.
 DROP POLICY IF EXISTS "System can insert prediction history" ON public.prediction_history;
 DROP POLICY IF EXISTS "System can update prediction history" ON public.prediction_history;
 

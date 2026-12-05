@@ -46,7 +46,12 @@ and service-role/owner tamper denial. Its temporary attack policies, triggers an
 fixtures roll back. It does not define personal-data erasure; see
 [ADR 0002](../../docs/adr/0002-audit-retention-on-account-deletion.md).
 
-`prediction-history-writes.sql` requires migration 016. It checks that anonymous clients cannot write prediction history, that authenticated users can append only their own rows and cannot update or delete any, and that admin read access is unchanged.
+`prediction-history-writes.sql` requires migration 016. Anonymous clients cannot
+write prediction history. An authenticated user can append only a pending row for
+themselves with the columns `/api/predict` writes; a forged status, actual price or
+resolution time, a backdated `created_at` and a past `target_date` are refused. No
+client can update or delete a row, existing rows stay unchanged, and admin read
+access is unchanged.
 
 Every regression uses a transaction and rolls its fixtures back. CI runs the
 bootstrap, filename-ordered migrations and these SQL files on disposable
