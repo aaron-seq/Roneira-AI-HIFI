@@ -63,7 +63,7 @@ Recommendations recorded here are not owner acceptance. Each Later item names th
 | GAP-14 | Screener load: `/api/screener` needs no sign-in, and concurrent cold-cache requests each rebuild the screener dataset in the ML service, competing with `/predict` | Later (2026-12-05) | More than one active account uses the screener, or ML logs show overlapping dataset builds or provider rate limits during `/predict` |
 | GAP-15 | Alert evaluation reads at most one page of armed alerts, and skips alerts whose quote is missing without retrying | Later (2026-12-05) | Armed alerts pass 500, or any report of an alert that did not fire |
 | GAP-17 | Username sign-in lets anyone list usernames and user IDs through the Data API ([migration 008](../../supabase/migrations/008_fix_anon_username_lookup.sql)) | Owner decision (2026-12-05) | Before inviting anyone other than the owner, or as soon as the owner decides usernames are private |
-| GAP-18 | When the profile fails to load, the client falls back to default role and preferences, and saving Settings then overwrites the stored preferences | Later (2026-12-05) | The next change to `AuthSync` or Settings, or the first report of reverted preferences |
+| GAP-18 | When the profile fails to load, the client ignores the error and falls back to the default role and to sign-up metadata for name and preferences. Saving Settings then overwrites the stored preferences, username and full name | Later (2026-12-05) | The next change to `AuthSync` or Settings, or the first report of reverted preferences |
 
 ### FEAT-001 record
 
@@ -71,7 +71,7 @@ Recommendations recorded here are not owner acceptance. Each Later item names th
 - **Evidence:** moderate for the segment in general, from public trackers of comparable projects. For this repository it is only a hypothesis: no external user has been observed (every issue and pull request is by the owner).
 - **Alternatives:**
   - Free open-source ledgers already provide transaction import, realized P&L and time- and money-weighted returns.
-  - The [README](../../README.md#what-you-can-do) states that realized P&L is not provided.
+  - The [README](../../README.md#what-you-can-do) lists unrealized P&L only; realized P&L is not offered.
 - **Riskiest assumption:** someone other than the maintainer will record trades here rather than in those tools.
 - **Kill criterion:** no account other than the owner's records a transaction within 90 days of release.
 - **Before any UI:**
