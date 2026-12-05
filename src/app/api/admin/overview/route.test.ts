@@ -8,7 +8,7 @@ const db = vi.hoisted(() => ({
   failing: new Set<string>(),
 }));
 
-// Minimal PostgREST-like fake: honours eq/limit/single and count:"exact"/head.
+// Minimal PostgREST-like fake: honours eq/limit/maybeSingle and count:"exact"/head.
 function query(table: string) {
   const filters: Array<[string, unknown]> = [];
   let limit = Infinity;
@@ -29,7 +29,7 @@ function query(table: string) {
     eq(column: string, value: unknown) { filters.push([column, value]); return builder; },
     order() { return builder; },
     limit(n: number) { limit = n; return builder; },
-    async single() { const r = run(); return { ...r, data: r.data?.[0] ?? null }; },
+    async maybeSingle() { const r = run(); return { ...r, data: r.data?.[0] ?? null }; },
     then(resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) { return Promise.resolve(run()).then(resolve, reject); },
   };
   return builder;
@@ -42,11 +42,11 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
 
 beforeEach(() => {
   db.user = { id: "admin-0" };
-  // 20 users, 10 of them admins (admin-0 is the caller).
+  // 20 users, 3 of them admins (admin-0 is the caller); unequal so a swapped role filter fails.
   db.tables = {
     users: Array.from({ length: 20 }, (_, n) => ({
-      id: n < 10 ? `admin-${n}` : `user-${n}`, username: `u${n}`, email: `u${n}@example.test`,
-      role: n < 10 ? "admin" : "user", created_at: `2026-10-${String(n + 1).padStart(2, "0")}`,
+      id: n < 3 ? `admin-${n}` : `user-${n}`, username: `u${n}`, email: `u${n}@example.test`,
+      role: n < 3 ? "admin" : "user", created_at: `2026-10-${String(n + 1).padStart(2, "0")}`,
     })),
     audit_log: [],
     prediction_history: Array.from({ length: 7 }, (_, n) => ({ id: `p${n}` })),
@@ -59,8 +59,8 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("admin health probe", () => {
-  it.each(["anonymous", "ordinary"])("checks %s identity before probing", async (actor) => {
-    db.user = actor === "anonymous" ? null : { id: "user-10" };
+  it.each(["anonymous", "ordinary", "profile-less"])("checks %s identity before probing", async (actor) => {
+    db.user = actor === "anonymous" ? null : { id: actor === "ordinary" ? "user-10" : "no-profile-row" };
     vi.stubEnv("ML_BACKEND_URL", "");
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
@@ -102,12 +102,12 @@ describe("admin overview totals", () => {
     const response = await GET();
     const body = await response.json();
     expect(response.status).toBe(200);
-    expect({ userCount: body.userCount, adminCount: body.adminCount }).toEqual({ userCount: 20, adminCount: 10 });
+    expect({ userCount: body.userCount, adminCount: body.adminCount }).toEqual({ userCount: 20, adminCount: 3 });
     expect(body.recentUsers).toHaveLength(8);
     expect(body.recentAudit).toHaveLength(8);
   });
 
-  it.each(["users-list", "users-count", "admins-count", "audit_log", "prediction_history"])(
+  it.each(["users", "users-list", "users-count", "admins-count", "audit_log", "prediction_history"])(
     "a failing %s query is an error, not 200 with zeros",
     async (name) => {
       db.failing.add(name);
