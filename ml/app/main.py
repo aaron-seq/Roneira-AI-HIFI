@@ -39,7 +39,11 @@ _PROCESS_STARTED_AT = time.monotonic()
 
 app = FastAPI(
     title="Roneira AI HIFI — ML Backend",
-    description="AI-powered stock prediction API with LSTM, Random Forest, GAN, and Ensemble models",
+    description=(
+        "Stock price estimates from a random forest, two gradient-boosted (XGBoost) "
+        "regressors served in slots named LSTM and GAN, technical indicators, "
+        "a price-volume momentum heuristic, and an equal-weight ensemble"
+    ),
     version="4.0.0",
 )
 
@@ -514,4 +518,4 @@ def stock_screener():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True)
