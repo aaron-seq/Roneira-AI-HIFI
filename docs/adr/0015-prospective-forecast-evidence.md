@@ -1,7 +1,7 @@
 # ADR 0015: Version issued forecasts before measuring future outcomes
 
 - **Status:** Proposed — human review requested, 2026-10-21.
-- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges.
+- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges. #198 was archived on 2026-10-27 without a recorded decision.
 - **Related issues:** [#145](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/145) · [#146](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/146) · [#183](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/183) · [#186](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/186) · [#188](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/188) · [#202](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/202)
 
 ## Context

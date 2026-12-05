@@ -22,7 +22,7 @@ change rather than pointing the application at an assessment output directory.
 | Random Forest | 200 bagged trees, maximum depth 12, returns and technical features | Fits the requested horizon on the supplied historical window | A learned return estimate and its influential features | Retrains per request; history and resolved labels limit validation |
 | LSTM | Gradient-boosted regression over 60 ordered feature rows | Offline, for a recorded session horizon | A learned sequence-feature point estimate | Requires a compatible artifact; requesting another horizon uses a flagged fallback |
 | GAN | Gradient-boosted regression over 30 feature rows | Offline, for a recorded session horizon | A second learned sequence-feature point estimate | Ignores latent noise; produces no simulated paths or calibrated interval |
-| Technical | Fixed indicator rules | None | RSI, MACD, trend and volume indicator votes | A heuristic price projection; no trained forecast accuracy |
+| Technical | Fixed indicator rules (RSI, MACD, Bollinger, EMA, Stochastic RSI, ADX, Supertrend, Ichimoku, Anchored VWAP) | None | Indicator votes with trend and volume context | A heuristic price projection; no trained forecast accuracy |
 | PVD Momentum | Fixed price/volume derivative rules | None | Momentum and volume context | Rule thresholds and confidence are heuristics |
 | Ensemble | Available Random Forest, Technical, PVD Momentum and LSTM results | Inherits member training | Member estimates, disagreement and effective weights | Excludes fallback members; fewer members change the blend |
 
@@ -50,7 +50,8 @@ the legacy confidence breakdown should not be read as evidence of either.
 The web aliases continue to mean 1, 7, 30, 90, 180, 365 and 400 sessions; a week
 or month label is not an exchange calendar conversion. Target dates stored by
 the web app are calendar dates and do not prove when an exchange session will
-occur. Issue #157 tracks the remaining date/calendar contract work.
+occur. The date/calendar contract is unresolved; issue #157 was archived on
+2026-10-27.
 
 Serving and evaluation share `app/horizons.py`:
 
@@ -94,12 +95,17 @@ retraining; an old artifact cannot become compatible by changing its metadata.
 
 ```bash
 cd ml
-python train_models.py --backend gradient-boost --models all --horizon 30
+ML_MODEL_DIR=.cache/candidates/h30 python train_models.py \
+  --backend gradient-boost --models all --period 10y --horizon 30
 python -m pytest tests/test_training.py tests/test_models.py
 ```
 
-The optional TensorFlow training entrypoints are blocked as experimental and
-unvalidated, and inference loads only gradient-boosted artifacts. Restoring
+Set `ML_MODEL_DIR` to a candidate directory such as the ignored
+`ml/.cache/candidates/`. Without it, training writes to `artifacts/generated/`
+and replaces the shipped bundle. `--period` defaults to `max`.
+
+`train_models.py --backend tensorflow` exits with an error: neural training is
+experimental and unvalidated, and inference loads only gradient-boosted artifacts. Restoring
 neural training requires a separately reviewed causal feature, label and
 validation contract. The gradient-boosted benchmark below does not validate a
 recurrent network or generative model.
@@ -171,7 +177,8 @@ Metrics are:
 No transaction costs, liquidity, position sizing or realised trading P&L are
 modelled. Better forecast metrics in a small sample do not establish a trading
 edge. Broader unseen instruments, periods and costs remain necessary to
-validate a strategy. Issue #145 tracks broader ensemble validation.
+validate a strategy. Broader ensemble validation has not been done; issue #145
+was archived on 2026-10-27.
 
 ## How to use the results screen
 
@@ -184,6 +191,22 @@ Read the history timestamp, requested sessions, backend and fallback state
 before the estimate. Treat model disagreement as information to investigate;
 it is not a calibrated risk interval. A neutral HOLD vote means the engine
 lacks directional conviction, not a guarantee that price will remain flat.
+
+## Shipped artifact assessment
+
+The shipped 30-session artifacts' recorded held-out assessment is:
+
+| Artifact slot | Return MAE | No-change return MAE | Signed skill versus no change |
+|---|---:|---:|---:|
+| Sequence (`LSTM`) | 0.06968 | 0.06257 | −0.114 |
+| Price/range (`GAN`) | 0.06847 | 0.06263 | −0.093 |
+
+Returns are fractions: 0.06968 means roughly 6.97 percentage points of absolute
+return error. Skill is `1 − model_MAE / baseline_MAE`; negative values mean the
+model did worse than predicting no change. These figures describe the metadata's
+assessment period, not future performance or a trading strategy. Source
+histories extend beyond the fitted training-label cutoff; see the artifact
+metadata for both training and validation dates.
 
 ## Historical benchmark caveat
 

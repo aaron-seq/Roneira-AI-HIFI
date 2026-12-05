@@ -14,26 +14,15 @@ The initial software is free and open source under [MIT](../../LICENSE). There i
 | [Analyst research PRD](analyst-research-prd.md) | Honest model methods, reproducible training, evaluation and prospective outcomes |
 | [Market-data PRD](market-data-prd.md) | A governed data project covering rights, provenance, quality and reproducibility |
 | [Open-source and hosting PRD](open-source-hosting-prd.md) | Contribution, free initial access and evidence required before considering paid hosting |
-| [Delivery plan](delivery-plan.md) | Priorities, dependencies, metrics, risks and the issue-to-release workflow |
+| [Delivery plan](delivery-plan.md) | Priorities, dependencies, metrics and risks (historical record) |
 | [Decision records](../adr/README.md) | Implemented versus proposed contracts and choices requiring explicit human review |
-| [Complete delivery audit](delivery-audit-2026-10-21.md) | Every original issue/PR and historical unresolved review thread, with verified dispositions |
-| [Issue-to-decision map](issue-decision-map.md) | The governing topic for every issue, including review follow-ups |
+| [Complete delivery audit](delivery-audit-2026-10-21.md) | Historical dispositions of closed issues and unresolved review threads |
 
 The repository [README](../../README.md) is the setup and capability entry point. [Model behavior](../../ml/MODELS.md), [real-market research](../../ml/research/README.md), [architecture](../../ARCHITECTURE.md) and [data-story calculations](../data-stories-2026-10-13.md) carry technical detail.
 
 ## Current position
 
-| Capability | Status at this decision |
-|---|---|
-| Holdings, currency-aware current valuation, unrealized P&L and exposure stories | Implemented; totals disclose missing quotes/FX and exclude unusable inputs |
-| Private daily portfolio captures, exact history table and chart | Implemented in the current change; history begins with observed captures, with one entry per UTC day/currency |
-| Transaction-aware accounting, realized gains, cash-flow-adjusted returns | Planned; existing transaction tables do not establish a reconciled ledger |
-| Real-market model training and assessment | Executed for 7/30/90/180 observed sessions on six selected Indian/US stocks; research candidates remain separate from serving |
-| Released sequence artifacts | Existing 30-session XGBoost-backed `LSTM`/`GAN` compatibility slots; no new candidate promoted |
-| Calibrated probabilities, validated trading profitability or 90% accuracy | Not established |
-| Paid access or public-data redistribution entitlement | Not introduced; provider rights require separate evidence |
-
-The [2026-10-19 research report](../../ml/research/results-2026-10-19.md) records mixed results. Both sequence candidates have negative pooled skill at every assessed horizon. The 180-session refitted ensemble's pooled gain does not survive its final temporal fold. Historical selected-stock replay does not establish a prospective trading edge.
+Implemented capabilities and limits are listed in the [README](../../README.md#what-you-can-do). The [2026-10-19 research report](../../ml/research/results-2026-10-19.md) records the model evidence: no research candidate was promoted.
 
 ## Product principles
 
@@ -48,4 +37,4 @@ There are no delivery-date promises in this plan. Work advances through the gate
 
 ## Pick up work
 
-The [delivery record](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/189), [milestones](https://github.com/aaron-seq/Roneira-AI-HIFI/milestones) and [decision review #198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198) retain prior sequencing and requirements. The backlog was archived as **not planned** on 2026-10-27; closure does not implement requirements or accept Proposed ADRs. Confirm a focused scope before resuming an archived task. This PRD pack remains the requirements/decision record; the [data project](../../data/README.md) supplies validation commands and synthetic fixtures.
+Current work is tracked in [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5) and [Project #16](https://github.com/users/aaron-seq/projects/16). The earlier backlog, including #189 and decision review #198, was archived as **not planned** on 2026-10-27; closure does not implement requirements or accept Proposed ADRs. These PRDs are dated 2026-10-20, and their backlog issue numbers are historical. Confirm a focused scope before resuming an archived task. The [data project](../../data/README.md) supplies validation commands and synthetic fixtures.

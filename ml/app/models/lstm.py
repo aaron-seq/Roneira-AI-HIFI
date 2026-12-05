@@ -2,8 +2,7 @@
 Artifact-backed sequence regression slot for stock price prediction.
 
 Training happens offline through `ml/train_models.py`; runtime inference only
-loads a gradient-boosted artifact on startup. Optional TensorFlow training is
-experimental and unavailable until its validation contract has been corrected.
+loads a gradient-boosted artifact on startup.
 """
 from __future__ import annotations
 
@@ -36,7 +35,7 @@ class LSTMPredictor:
     gb_model_filename = "lstm_gbm.joblib"
     metadata_filename = "lstm_metadata.json"
 
-    def __init__(self, sequence_length: int = 60, epochs: int = 25, batch_size: int = 32):
+    def __init__(self, sequence_length: int = 60):
         self.sequence_length = sequence_length
         self._model = None
         self._metadata: dict[str, float | int | str | list[str]] = {}
@@ -98,13 +97,6 @@ class LSTMPredictor:
         features["macd"] = (ema12 - ema26) / df["Close"]
         features["volatility"] = df["Close"].pct_change().rolling(10).std()
         return features.fillna(0).values
-
-    def train(self, datasets: list[pd.DataFrame], horizon_days: int = 30) -> dict:
-        """The optional TensorFlow path is experimental and unvalidated."""
-        raise RuntimeError(
-            "TensorFlow LSTM training is experimental and has no validated "
-            "origin/horizon contract. Use train_gradient_boost instead."
-        )
 
     def train_gradient_boost(self, datasets: list[pd.DataFrame], horizon_days: int = 30) -> dict:
         """

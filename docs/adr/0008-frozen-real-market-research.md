@@ -1,7 +1,7 @@
 # ADR 0008: Freeze real-market studies and retain negative evidence
 
 - **Status:** Proposed — human review requested, 2026-10-21.
-- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges.
+- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges. #198 was archived on 2026-10-27 without a recorded decision.
 - **Related issues:** [#144](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/144) · [#145](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/145) · [#162](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/162) · [#167](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/167) · [#172](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/172) · [#179](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/179) · [#188](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/188) · [#207](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/207)
 
 ## Context

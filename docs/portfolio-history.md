@@ -125,7 +125,10 @@ API/UI and check authenticated capture/read behavior against the intended target
 A rollback removes the UI/API integration first and retains private snapshot
 rows/additive schema. Do not drop user history to roll back a visual change.
 
-A complete ledger, realized P&L and proper investment-return attribution require
+A complete ledger, realized P&L and proper investment-return attribution need
+the reconciled ledger described in
+[ADR 0005](adr/0005-ledger-and-performance-accounting.md); issues
 [#182](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/182) and
-[#147](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/147). Do not relabel these
-aggregate observations as that future accounting system.
+[#147](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/147) were archived on
+2026-10-27. Do not relabel these aggregate observations as that future
+accounting system.

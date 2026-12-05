@@ -1,7 +1,7 @@
 # ADR 0004: Separate portfolio value, unrealized P&L and observed history
 
 - **Status:** Proposed — human review requested, 2026-10-21.
-- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges.
+- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges. #198 was archived on 2026-10-27 without a recorded decision.
 - **Related issues:** [#31](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/31) · [#133](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/133) · [#147](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/147) · [#166](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/166) · [#178](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/178) · [#190](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/190)
 
 ## Context

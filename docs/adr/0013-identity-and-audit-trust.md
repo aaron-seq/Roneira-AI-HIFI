@@ -1,7 +1,7 @@
 # ADR 0013: Keep account isolation and distinguish audit claims from observed operations
 
 - **Status:** Proposed — human review requested, 2026-10-21.
-- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges.
+- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges. #198 was archived on 2026-10-27 without a recorded decision.
 - **Related issues:** [#16](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/16) · [#22](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/22) · [#23](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/23) · [#125](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/125) · [#126](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/126) · [#127](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/127) · [#132](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/132) · [#170](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/170) · [#176](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/176) · [#193](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/193) · [#194](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/194) · [#200](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/200) · [#201](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/201) · [#202](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/202) · [#204](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/204)
 
 ## Context

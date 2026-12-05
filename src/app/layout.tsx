@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     template: "%s | Roneira AI HIFI",
   },
   description:
-    "AI-powered stock prediction and portfolio management platform for Indian (NSE/BSE) and US (NYSE/NASDAQ) markets. ML-driven price forecasting with LSTM, Random Forest, and ensemble models.",
+    "Stock price estimates and portfolio tracking for Indian (NSE/BSE) and US (NYSE/NASDAQ) markets, using a random forest, gradient-boosted (XGBoost) regressors, technical indicators and an equal-weight ensemble.",
   keywords: [
     "stock prediction",
     "AI finance",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     "BSE",
     "NASDAQ",
     "machine learning",
-    "LSTM",
+    "XGBoost",
     "trading",
   ],
   authors: [{ name: "Aaron Sequeira" }],

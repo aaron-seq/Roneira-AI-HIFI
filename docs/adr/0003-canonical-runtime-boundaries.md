@@ -1,7 +1,7 @@
 # ADR 0003: Keep one web, ML and database runtime
 
 - **Status:** Proposed — human review requested, 2026-10-21.
-- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges.
+- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges. #198 was archived on 2026-10-27 without a recorded decision.
 - **Related issues:** [#3](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/3) · [#4](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/4) · [#5](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/5) · [#6](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/6) · [#7](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/7) · [#11](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/11) · [#18](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/18) · [#126](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/126) · [#130](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/130) · [#131](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/131) · [#140](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/140) · [#150](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/150) · [#164](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/164) · [#188](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/188) · [#199](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/199)
 
 ## Context
@@ -18,7 +18,7 @@ Reviving legacy services would multiply untested paths. Direct browser-to-ML acc
 
 ## Consequences and current limits
 
-The ML service must be network-reachable by its caller; token authentication, not CORS, enforces access. Local containers used for integration tests are not a restored legacy Docker deployment. Health and model loading do not establish forecast skill; uptime defect #199 remains open.
+The ML service must be network-reachable by its caller; token authentication, not CORS, enforces access. Local containers used for integration tests are not a restored legacy Docker deployment. Health and model loading do not establish forecast skill; uptime defect #199 was fixed in PR #214.
 
 ## Validation and delivery
 
