@@ -155,6 +155,11 @@ jobs:
       security-events: write
       actions: read
       contents: read
+    env:
+      # Trivy skips npm devDependencies by default; lint and build tooling still runs here
+      # and on Vercel. Python: only exact `==` pins in ml/requirements.txt are checked,
+      # and transitive packages are not resolved.
+      TRIVY_INCLUDE_DEV_DEPS: "true"
 
     steps:
       - name: Checkout code
