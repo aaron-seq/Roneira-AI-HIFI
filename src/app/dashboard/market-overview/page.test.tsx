@@ -101,6 +101,24 @@ describe("market stories and quote availability", () => {
     expect(new Set(Object.values(messages)).size).toBe(4);
   });
 
+  it.each([
+    ["unknown symbol", 404, "ML_SYMBOL_NOT_FOUND", /No usable market history was found/, false],
+    ["short history", 422, "ML_INSUFFICIENT_DATA", /No usable market history was found/, false],
+    ["outage", 502, "ML_SERVICE_UNAVAILABLE", /chart could not be loaded/, true],
+  ])("reports a failed %s chart load instead of an empty range", (_, status, code, message, retry) => {
+    const error = Object.assign(new Error(`Request failed: ${status}`), { status, code });
+    mock.history.mockReturnValue({ data: undefined, isPending: false, isError: true, error, refetch: mock.refetch });
+    render(<MarketOverviewPage />);
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.queryByText("No chart data for this range")).toBeNull();
+    const button = screen.queryByRole("button", { name: "Retry chart" });
+    expect(button !== null).toBe(retry);
+    if (button) {
+      fireEvent.click(button);
+      expect(mock.refetch).toHaveBeenCalled();
+    }
+  });
+
   it("describes an empty snapshot as missing coverage and leaves the absent hero quote unavailable", () => {
     render(<MarketOverviewPage />);
     expect(screen.getByRole("region", { name: "Market insights" }).textContent).toContain("0 of 12 tracked regional indices");

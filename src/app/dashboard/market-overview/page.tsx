@@ -100,6 +100,9 @@ function HeroIndex({ quote }: { quote: MarketQuote | undefined }) {
   const reducedMotion = useReducedMotion();
   const [range, setRange] = useState<(typeof HERO_RANGES)[number]["value"]>("1month");
   const historyQuery = useQuoteHistory(HERO_SYMBOL, "1day", range);
+  const historyFailure = historyQuery.isError
+    ? requestErrorCopy(historyQuery.error, "The chart could not be loaded. Retry to load this range.")
+    : null;
   const candles = historyQuery.data?.candles ?? [];
   const chartData = candles.map((candle) => ({ time: candle.time, close: candle.close }));
   const strokeColor = quote && percentAvailable(quote) ? changeColor(quote.changePercent) : "var(--color-text-muted)";
@@ -167,8 +170,17 @@ function HeroIndex({ quote }: { quote: MarketQuote | undefined }) {
             </AreaChart>
           </ResponsiveContainer>
         ) : (
-          <div className="flex h-full items-center justify-center text-xs" style={{ color: "var(--color-text-faint)" }}>
-            {historyQuery.isPending ? "Loading chart..." : "No chart data for this range"}
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-xs" style={{ color: "var(--color-text-faint)" }}>
+            {historyQuery.isPending ? "Loading chart..." : historyFailure ? historyFailure.message : "No chart data for this range"}
+            {historyFailure?.retry && (
+              <button
+                onClick={() => { void historyQuery.refetch(); }}
+                className="rounded-md px-2.5 py-1 font-medium"
+                style={{ background: "var(--color-surface-offset)", color: "var(--color-text-primary)" }}
+              >
+                Retry chart
+              </button>
+            )}
           </div>
         )}
       </div>
