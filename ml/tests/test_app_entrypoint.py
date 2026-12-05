@@ -274,3 +274,42 @@ def test_single_session_quote_does_not_claim_an_observed_flat_move(monkeypatch):
     assert row["previous_close"] is None
     assert row["change_available"] is False
     assert row["change_percent_available"] is False
+
+
+def _ticker_whose_history(behaviour):
+    def history(**kwargs):
+        if isinstance(behaviour, Exception):
+            raise behaviour
+        return behaviour
+
+    return lambda ticker: SimpleNamespace(history=history)
+
+
+@pytest.mark.parametrize(
+    ("behaviour", "status"),
+    [
+        (RuntimeError("connection reset by Yahoo"), 502),
+        ("rate_limit", 502),
+        ("missing", 404),
+        ("empty", 404),
+    ],
+)
+def test_fetch_separates_unknown_symbols_from_provider_outages(monkeypatch, behaviour, status):
+    """An outage is retryable; reporting it as an unknown ticker sends users to fix a valid symbol."""
+    import pandas as pd
+    from fastapi import HTTPException
+    from yfinance.exceptions import YFPricesMissingError, YFRateLimitError
+
+    from app import main
+
+    behaviour = {
+        "rate_limit": YFRateLimitError(),
+        "missing": YFPricesMissingError("NOPE", ""),
+        "empty": pd.DataFrame(columns=["Open", "High", "Low", "Close", "Volume"]),
+    }.get(behaviour, behaviour)
+    monkeypatch.setattr(main.yf, "Ticker", _ticker_whose_history(behaviour))
+
+    with pytest.raises(HTTPException) as raised:
+        main.fetch_stock_data(f"OUTAGE{status}{id(behaviour)}")
+
+    assert raised.value.status_code == status

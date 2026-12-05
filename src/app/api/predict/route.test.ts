@@ -64,6 +64,24 @@ describe("Prediction provenance persistence", () => {
     expect(createAdminClient).not.toHaveBeenCalled();
   });
 
+  // ml/app/main.py /predict: 404 from fetch_stock_data, then two 422s.
+  it.each([
+    [404, "ML_SYMBOL_NOT_FOUND", "Stock data not found: NOPE"],
+    [422, "ML_INSUFFICIENT_DATA", "No valid price history is available"],
+    [422, "ML_INSUFFICIENT_DATA", "The model could not produce a valid estimate"],
+  ])("reports ML %i as a symbol problem (%s) without echoing upstream detail", async (status, code, detail) => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ detail }, { status })));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const response = await POST(new Request("http://localhost/api/predict", {
+      method: "POST", body: JSON.stringify({ ticker: "NOPE", timeframe: "1month" }),
+    }));
+    expect(response.status).toBe(status);
+    const body = await response.json();
+    expect(body.code).toBe(code);
+    expect(JSON.stringify(body)).not.toContain(detail);
+    expect(inserted).toEqual([]);
+  });
+
   it("rejects an anonymous request before spending inference or storing results", async () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);

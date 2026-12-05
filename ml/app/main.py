@@ -14,6 +14,7 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 import yfinance as yf
+from yfinance.exceptions import YFTickerMissingError
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -181,24 +182,30 @@ def fetch_stock_data(ticker: str, period: str = "1y", interval: str = "1d") -> p
         return cached.copy()
 
     try:
-        stock = yf.Ticker(ticker)
-        df = stock.history(period=period, interval=interval)
-        if not df.empty:
-            # Yahoo appends a placeholder row (NaN OHLC, stub volume) for the
-            # most recent/in-progress session. A NaN Close poisons everything
-            # downstream: iloc[-1] price reads, model features, and JSON
-            # encoding (NaN is not valid JSON).
-            df = df.dropna(subset=["Close"])
-            # A numeric but infinite/zero close is just as unusable as NaN.
-            valid = np.isfinite(df["Close"]) & (df["Close"] > 0)
-            df = df.loc[valid]
-        if df.empty:
-            raise ValueError(f"No data found for {ticker}")
-        historical_cache.set(cache_key, df)
-        return df
+        # raise_errors makes yfinance raise network and parse failures, which it
+        # otherwise logs and turns into an empty frame. YFTickerMissingError means
+        # Yahoo has no prices for this symbol, period or interval.
+        df = yf.Ticker(ticker).history(period=period, interval=interval, raise_errors=True)
+    except YFTickerMissingError as e:
+        logger.warning(f"No market data for {ticker}: {e}")
+        df = pd.DataFrame()
     except Exception as e:
-        logger.error(f"Failed to fetch data for {ticker}: {e}")
+        # Retryable: the web app must not tell the user to fix a valid ticker.
+        logger.error(f"Market data provider failed for {ticker}: {e}")
+        raise HTTPException(status_code=502, detail="Market data provider unavailable")
+    if not df.empty:
+        # Yahoo appends a placeholder row (NaN OHLC, stub volume) for the
+        # most recent/in-progress session. A NaN Close poisons everything
+        # downstream: iloc[-1] price reads, model features, and JSON
+        # encoding (NaN is not valid JSON).
+        df = df.dropna(subset=["Close"])
+        # A numeric but infinite/zero close is just as unusable as NaN.
+        valid = np.isfinite(df["Close"]) & (df["Close"] > 0)
+        df = df.loc[valid]
+    if df.empty:
         raise HTTPException(status_code=404, detail=f"Stock data not found: {ticker}")
+    historical_cache.set(cache_key, df)
+    return df
 
 
 def get_company_info(ticker: str) -> dict:

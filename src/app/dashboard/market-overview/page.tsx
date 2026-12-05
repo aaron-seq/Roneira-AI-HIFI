@@ -12,6 +12,7 @@ import {
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
 import { CardGridSkeleton } from "@/components/ui/Skeletons";
 import { InsightsStories } from "@/components/insights/InsightsStories";
+import { requestErrorCopy } from "@/lib/client/fetch-json";
 import { useMarketOverviewData, useQuoteHistory } from "@/lib/hooks/use-live-market";
 import { buildMarketStories } from "@/lib/insights/stories";
 import { MARKET_OVERVIEW_SYMBOLS } from "@/lib/market/constants";
@@ -99,6 +100,9 @@ function HeroIndex({ quote }: { quote: MarketQuote | undefined }) {
   const reducedMotion = useReducedMotion();
   const [range, setRange] = useState<(typeof HERO_RANGES)[number]["value"]>("1month");
   const historyQuery = useQuoteHistory(HERO_SYMBOL, "1day", range);
+  const historyFailure = historyQuery.isError
+    ? requestErrorCopy(historyQuery.error, "The chart could not be loaded. Retry to load this range.")
+    : null;
   const candles = historyQuery.data?.candles ?? [];
   const chartData = candles.map((candle) => ({ time: candle.time, close: candle.close }));
   const strokeColor = quote && percentAvailable(quote) ? changeColor(quote.changePercent) : "var(--color-text-muted)";
@@ -166,8 +170,17 @@ function HeroIndex({ quote }: { quote: MarketQuote | undefined }) {
             </AreaChart>
           </ResponsiveContainer>
         ) : (
-          <div className="flex h-full items-center justify-center text-xs" style={{ color: "var(--color-text-faint)" }}>
-            {historyQuery.isPending ? "Loading chart..." : "No chart data for this range"}
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-xs" style={{ color: "var(--color-text-faint)" }}>
+            {historyQuery.isPending ? "Loading chart..." : historyFailure?.message ?? "No chart data for this range"}
+            {historyFailure?.retry && (
+              <button
+                onClick={() => { void historyQuery.refetch(); }}
+                className="rounded-md px-2.5 py-1 font-medium"
+                style={{ background: "var(--color-surface-offset)", color: "var(--color-text-primary)" }}
+              >
+                Retry chart
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -277,6 +290,7 @@ function MoverRow({ quote }: { quote: MarketQuote }) {
 
 export default function MarketOverviewPage() {
   const marketQuery = useMarketOverviewData();
+  const failure = requestErrorCopy(marketQuery.error, "Market quotes could not be refreshed. Retry to load the tracked instruments.");
   const allQuotes = marketQuery.data?.data ?? [];
   const insights = buildMarketStories({ configs: MARKET_OVERVIEW_SYMBOLS, quotes: allQuotes });
   const heroQuote = allQuotes.find((quote) => quote.symbol === HERO_SYMBOL);
@@ -302,8 +316,8 @@ export default function MarketOverviewPage() {
 
       <InsightsStories title="Market insights" insights={insights}
         state={marketQuery.isPending ? "loading" : marketQuery.isError ? "error" : "ready"}
-        onRetry={() => { void marketQuery.refetch(); }} isRetrying={marketQuery.isFetching}
-        errorMessage="Market quotes could not be refreshed. Retry to load the tracked instruments." />
+        onRetry={failure.retry ? () => { void marketQuery.refetch(); } : undefined} isRetrying={marketQuery.isFetching}
+        errorMessage={failure.message} />
 
       {marketQuery.isPending ? (
         <div className="space-y-6">

@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
@@ -51,6 +52,17 @@ class DataQualityTests(unittest.TestCase):
             for path in (ROOT / "data/synthetic").iterdir():
                 if path.is_file():
                     self.assertEqual(path.read_bytes(), (Path(directory) / path.name).read_bytes(), path.name)
+
+    def test_registry_hashed_tracked_files_check_out_as_lf(self):
+        # Byte hashes only hold if Git never rewrites line endings, e.g. core.autocrlf on Windows (#226).
+        lineage = [d["lineage"].get(k) for d in REGISTRY["datasets"] for k in ("generator", "manifest", "source_manifest")]
+        evidence = [r["path"] for r in REGISTRY["research_evidence"].values() if isinstance(r, dict)]
+        hashed = {d["csv_path"] for d in REGISTRY["datasets"]} | {path for path in lineage + evidence if path}
+        def git(*args):
+            return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        tracked = git("ls-files", "--", *sorted(hashed)).splitlines()
+        self.assertTrue(tracked)
+        self.assertEqual(git("check-attr", "eol", "--", *tracked).splitlines(), [f"{p}: eol: lf" for p in tracked])
 
     def test_indian_session_label_is_previous_utc_day_without_becoming_previous_local_session(self):
         dataset = next(d for d in REGISTRY["datasets"] if d["instrument_id"] == "SYNTH_INR")

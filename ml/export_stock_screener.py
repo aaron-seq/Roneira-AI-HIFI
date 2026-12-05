@@ -66,6 +66,8 @@ def fetch_row(ticker: str, tier: str) -> dict:
     info = yf.Ticker(ticker).info
     row: dict = {"ticker": ticker, "tier": tier}
     row.update({field: info.get(field) for field in FUNDAMENTAL_FIELDS})
+    row["technical_signal"] = None
+    row["technical_signal_reason"] = None
 
     try:
         history = yf.Ticker(ticker).history(period="6mo")
@@ -73,12 +75,13 @@ def fetch_row(ticker: str, tier: str) -> dict:
         history = history.dropna(subset=["Close"])
         if len(history) >= 30:
             analysis = TechnicalAnalyzer().analyze(history, horizon_days=30)
-            row["technical_signal"] = analysis["short_term_signal"]["signal"]
-        else:
-            row["technical_signal"] = None
+            # A fallback's HOLD is a placeholder, not a signal (as for predictions in #192).
+            if analysis.get("fallback"):
+                row["technical_signal_reason"] = analysis.get("fallback_reason")
+            else:
+                row["technical_signal"] = analysis["short_term_signal"]["signal"]
     except Exception as exc:
         logger.warning("Technical signal failed for %s: %s", ticker, exc)
-        row["technical_signal"] = None
 
     return row
 

@@ -204,7 +204,7 @@ export default function ScreenerPage() {
                         className={cn("rounded px-2 py-0.5 text-[10px] font-bold uppercase")}
                         style={{ background: `${tone}22`, color: tone }}
                       >
-                        {row.technical_signal ?? "—"}
+                        {row.technical_signal ?? "Unavailable"}
                       </span>
                     </td>
                   </motion.tr>
