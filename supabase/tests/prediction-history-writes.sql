@@ -42,6 +42,10 @@ BEGIN
   FOREACH statement IN ARRAY ARRAY[
     'INSERT INTO public.prediction_history (user_id, ticker, timeframe, model_used, current_price_at_prediction, predicted_price, confidence_score, target_date) VALUES (''a1760000-0000-0000-0000-000000000002'', ''SYNTH.NS'', ''1month'', ''LSTM'', 1, 1, 0, now())',
     'INSERT INTO public.prediction_history (user_id, ticker, timeframe, model_used, current_price_at_prediction, predicted_price, confidence_score, target_date) VALUES (NULL, ''SYNTH.NS'', ''1month'', ''LSTM'', 1, 1, 0, now())',
+    -- Forged outcomes and timing on the caller's own row.
+    'INSERT INTO public.prediction_history (user_id, ticker, timeframe, model_used, current_price_at_prediction, predicted_price, confidence_score, target_date, status, actual_price, resolved_at) VALUES (''a1760000-0000-0000-0000-000000000001'', ''SYNTH.NS'', ''1month'', ''LSTM'', 100, 110, 50, now() + interval ''1 day'', ''resolved'', 110, now())',
+    'INSERT INTO public.prediction_history (user_id, ticker, timeframe, model_used, current_price_at_prediction, predicted_price, confidence_score, target_date, created_at) VALUES (''a1760000-0000-0000-0000-000000000001'', ''SYNTH.NS'', ''1month'', ''LSTM'', 100, 110, 50, now() + interval ''1 day'', now() - interval ''1 year'')',
+    'INSERT INTO public.prediction_history (user_id, ticker, timeframe, model_used, current_price_at_prediction, predicted_price, confidence_score, target_date) VALUES (''a1760000-0000-0000-0000-000000000001'', ''SYNTH.NS'', ''1month'', ''LSTM'', 100, 110, 50, now() - interval ''1 day'')',
     'UPDATE public.prediction_history SET status = ''expired''',
     'UPDATE public.prediction_history SET actual_price = 1 WHERE id = ''a1760000-0000-0000-0000-000000000021''',
     'DELETE FROM public.prediction_history WHERE id = ''a1760000-0000-0000-0000-000000000021''',
@@ -55,13 +59,25 @@ BEGIN
     ASSERT denied, format('authenticated clients may only append their own history: %s', statement);
   END LOOP;
 
-  -- The /api/predict route saves history through the caller's own session.
+  -- The /api/predict route saves history through the caller's own session,
+  -- with exactly these columns; the rest take their server defaults.
   INSERT INTO public.prediction_history
-    (id, user_id, ticker, timeframe, model_used, current_price_at_prediction, predicted_price, confidence_score, target_date)
-  VALUES ('a1760000-0000-0000-0000-000000000023', 'a1760000-0000-0000-0000-000000000001',
-    'SYNTH.NS', '1month', 'LSTM', 100, 103, 50, now());
+    (user_id, ticker, timeframe, model_used, current_price_at_prediction, predicted_price,
+     confidence_score, technical_signal, target_date, prediction_payload)
+  VALUES ('a1760000-0000-0000-0000-000000000001', 'SYNTH.NS', '1month', 'LSTM', 100, 103,
+    50, 'HOLD', now() + interval '30 days', '{}'::jsonb);
   ASSERT (SELECT count(*) FROM public.prediction_history) = 2,
     'the user must read both own rows and no other account''s history';
+END;
+$$;
+
+RESET ROLE;
+DO $$
+BEGIN
+  ASSERT (SELECT status = 'pending' AND resolved_at IS NULL AND actual_price IS NULL
+                 AND created_at >= now() - interval '1 minute'
+          FROM public.prediction_history WHERE predicted_price = 103),
+    'a user-inserted row must start pending, unresolved and stamped by the server';
 END;
 $$;
 
@@ -80,7 +96,7 @@ RESET ROLE;
 DO $$
 BEGIN
   ASSERT (SELECT jsonb_agg(to_jsonb(h) ORDER BY h.id) FROM public.prediction_history h
-          WHERE h.id <> 'a1760000-0000-0000-0000-000000000023')
+          WHERE h.predicted_price <> 103)
     = (SELECT jsonb_agg(to_jsonb(s) ORDER BY s.id) FROM seeded_history s),
     'client roles must not change existing prediction history';
 END;

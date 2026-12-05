@@ -122,6 +122,11 @@ describe("Prediction provenance persistence", () => {
     }));
     expect(inserted.map(({ table }) => table)).toEqual(["predictions_cache", "prediction_history", "audit_log"]);
     expect(inserted.find(({ table }) => table === "prediction_history")?.row.prediction_payload).toEqual(eligible);
+    // Migration 016 grants clients INSERT on exactly these columns; any other key fails the write.
+    expect(Object.keys(inserted.find(({ table }) => table === "prediction_history")?.row ?? {}).sort()).toEqual([
+      "confidence_score", "current_price_at_prediction", "model_used", "predicted_price", "prediction_payload",
+      "target_date", "technical_signal", "ticker", "timeframe", "user_id",
+    ]);
     expect(inserted.filter(({ privileged }) => privileged).map(({ table }) => table)).toEqual(["audit_log"]);
   });
 
