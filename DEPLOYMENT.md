@@ -20,7 +20,7 @@ route handlers, never directly by the client.
 ## 1. Supabase
 
 1. Create a project at https://supabase.com.
-2. Apply `supabase/migrations/*.sql` **in filename order**, 001 through 015
+2. Apply every `supabase/migrations/*.sql` file **in filename order**
    (`004` is absent). For CLI deployment, link the intended project with
    `npx supabase link --project-ref <project-ref>` before `npx supabase db push`.
    Migrations 007–009 fix bugs found after `001` was already live — 007 RLS
