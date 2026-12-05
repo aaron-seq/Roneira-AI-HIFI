@@ -104,8 +104,8 @@ Set `ML_MODEL_DIR` to a candidate directory such as the ignored
 `ml/.cache/candidates/`. Without it, training writes to `artifacts/generated/`
 and replaces the shipped bundle. `--period` defaults to `max`.
 
-The optional TensorFlow training entrypoints are blocked as experimental and
-unvalidated, and inference loads only gradient-boosted artifacts. Restoring
+`train_models.py --backend tensorflow` exits with an error: neural training is
+experimental and unvalidated, and inference loads only gradient-boosted artifacts. Restoring
 neural training requires a separately reviewed causal feature, label and
 validation contract. The gradient-boosted benchmark below does not validate a
 recurrent network or generative model.
