@@ -1,7 +1,7 @@
 # ADR 0014: Separate green CI, reviewed release and hosted readiness
 
 - **Status:** Proposed — human review requested, 2026-10-21.
-- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges.
+- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges. #198 was archived on 2026-10-27 without a recorded decision.
 - **Related issues:** [#12](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/12) · [#129](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/129) · [#133](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/133) · [#136](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/136) · [#140](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/140) · [#149](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/149) · [#150](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/150) · [#151](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/151) · [#174](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/174) · [#188](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/188) · [#199](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/199) · [#201](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/201) · [#203](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/203)
 
 ## Context
@@ -18,7 +18,7 @@ Automatically equating build success with production readiness or model accuracy
 
 ## Consequences and current limits
 
-Disposable tests use generated secrets and own their containers. No hosted migration/deletion occurs here. The pre-commit ML hook uses bare python: activate the prepared Python environment; a pin file alone does not force interpreter selection. #199 corrects health uptime separately.
+Disposable tests use generated secrets and own their containers. No hosted migration/deletion occurs here. The pre-commit ML hook uses bare python: activate the prepared Python environment; a pin file alone does not force interpreter selection. #199 (health uptime) was fixed in PR #214.
 
 ## Validation and delivery
 

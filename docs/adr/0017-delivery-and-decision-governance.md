@@ -1,8 +1,9 @@
 # ADR 0017: Maintain one evidence-linked delivery and review dashboard
 
 - **Status:** Proposed — human review requested, 2026-10-21.
-- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges.
+- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges. #198 was archived on 2026-10-27 without a recorded decision.
 - **Related issues:** [#189](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/189) · [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198)
+- **Note:** Delivery tracking moved to [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5) / [Project #16](https://github.com/users/aaron-seq/projects/16) on 2026-12-04; the owner decides whether this ADR is superseded.
 
 ## Context
 

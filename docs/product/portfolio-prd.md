@@ -1,6 +1,6 @@
 # PRD: understandable portfolio value and performance
 
-**Date:** 2026-10-20 · **Status:** valuation/history implemented in the current change; transaction accounting proposed.
+**Date:** 2026-10-20 · **Status:** valuation/history implemented in PR #191 (2026-10-19); transaction accounting proposed.
 
 ## Problem, users and scope
 

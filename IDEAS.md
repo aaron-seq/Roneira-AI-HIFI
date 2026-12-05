@@ -2,12 +2,12 @@
 
 These are uncommitted proposals, not implemented features, delivery dates or
 investment recommendations. Use the [product plan](docs/product/README.md) and
-[live tracker](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/189) for accepted
+[Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5) / [Project #16](https://github.com/users/aaron-seq/projects/16) for accepted
 scope. Search existing issues before proposing work.
 
-## Tracked topics
+## Previously tracked (issues archived 2026-10-27)
 
-| Topic | Existing work |
+| Topic | Archived issue |
 |---|---|
 | Compare multiple horizons | [#146](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/146) |
 | Trade journal, reconciled accounting and attribution | [#147](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/147) |

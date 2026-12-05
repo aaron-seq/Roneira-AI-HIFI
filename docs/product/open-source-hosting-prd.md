@@ -1,6 +1,6 @@
 # PRD: free open source and a responsible hosted-service option
 
-**Date:** 2026-10-20 · **Status:** free/open-source direction; no paid launch proposed by the current change.
+**Date:** 2026-10-20 · **Status:** free/open-source direction; no paid launch proposed.
 
 ## Problem, personas and goals
 
