@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import type { PredictionResult } from "@/lib/market/types";
+import { unavailableReason } from "@/components/prediction/AnalysisMethod";
 import { formatPercent, formatPrice, getSignalBadgeClass, getTickerCurrency } from "@/lib/utils";
 
 const PREVIEW_TICKERS = [
@@ -42,6 +43,7 @@ export function PredictionPreview() {
   const [result, setResult] = useState<PredictionResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<"signin" | "unavailable" | null>(null);
+  const resultIsFallback = Boolean(result?.fallback || result?.model_status?.fallback);
 
   async function runPrediction() {
     setLoading(true);
@@ -157,7 +159,22 @@ export function PredictionPreview() {
           </motion.p>
         )}
 
-        {result && (
+        {result && resultIsFallback && (
+          <motion.p
+            key={`${result.ticker}-${result.timeframe}-fallback`}
+            role="status"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="mt-4 text-xs"
+            style={{ color: "var(--color-warning)" }}
+          >
+            No supported forecast for {result.ticker}: {unavailableReason(result.fallback_reason ?? result.model_status?.fallback_reason)}.
+            {" "}The reference repeats the latest close; it is not a forecast or a trading signal.
+          </motion.p>
+        )}
+
+        {result && !resultIsFallback && (
           <motion.div
             key={`${result.ticker}-${result.timeframe}`}
             initial={{ opacity: 0, y: 8 }}
