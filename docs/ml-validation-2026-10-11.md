@@ -1,5 +1,8 @@
 # Indian-equity ML diagnostic — 2026-10-11
 
+Historical record. The [2026-10-19 study](../ml/research/results-2026-10-19.md)
+is the current model evidence.
+
 The causal alignment and history changes produced **mixed forecast accuracy**.
 The 30-session refitted ensemble narrowly beat no change in this small sample;
 the seven-session ensemble and most individual forecasts remained worse.
@@ -83,8 +86,7 @@ complete earlier-fold labels resolved before the next scored fold.
 
 The [JSON result](ml-validation-2026-10-11.json) contains full fold metrics,
 coverage, signal base rates, software versions, input hashes and run settings.
-Raw cache and per-origin CSV files were saved in the execution workspace under
-`/workspace/.setup/ml-design-review/`. The comparison checked exact fold, ticker,
+Raw cache and per-origin CSV files were not committed. The comparison checked exact fold, ticker,
 origin and label timestamps, identical input file hashes, and equal realised
 returns within CSV floating-point precision (absolute tolerance `1e-12`).
 After the final Random Forest guard against stale feature rows was added, all
