@@ -75,8 +75,9 @@ export const auditEventSchema = z.object({
   action_type: z.enum(AUDIT_ACTION_TYPES),
   entity_type: z.enum(AUDIT_ENTITY_TYPES),
   // Column is UUID; a non-UUID string used to surface as a Postgres 500.
-  // z.guid() accepts any 8-4-4-4-12 hex like Postgres does; zod 4's z.uuid()
-  // would also reject ids with non-RFC 9562 version/variant bits.
+  // z.guid() accepts any hyphenated 8-4-4-4-12 hex id, all of which Postgres
+  // accepts; zod 4's z.uuid() would also reject ids with non-RFC 9562
+  // version/variant bits.
   entity_id: z.guid().nullish(),
   old_values: boundedJson,
   new_values: boundedJson,
