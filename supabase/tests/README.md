@@ -46,6 +46,8 @@ and service-role/owner tamper denial. Its temporary attack policies, triggers an
 fixtures roll back. It does not define personal-data erasure; see
 [ADR 0002](../../docs/adr/0002-audit-retention-on-account-deletion.md).
 
+`prediction-history-writes.sql` requires migration 016. It checks that anonymous clients cannot write prediction history, that authenticated users can append only their own rows and cannot update or delete any, and that admin read access is unchanged.
+
 Every regression uses a transaction and rolls its fixtures back. CI runs the
 bootstrap, filename-ordered migrations and these SQL files on disposable
 PostgreSQL 17; real Supabase Auth HTTP behavior requires separate local-stack
