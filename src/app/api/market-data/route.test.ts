@@ -179,6 +179,17 @@ describe("ML rejection and transport failures", () => {
     expect(JSON.stringify(body)).not.toContain(privateDetail);
   });
 
+  // A wrong ML_BACKEND_URL answers FastAPI's default 404; only /predict and
+  // /history attribute 404/422 to the requested symbol.
+  it.each([quotePath, "/api/market-data?group=market-overview", "/api/market-data?group=commodities-forex"].flatMap((path) => [404, 422].map((status) => ({ path, status }))))(
+    "keeps ML $status at $path a 502 outage, not a symbol error", async ({ path, status }) => {
+      vi.stubGlobal("fetch", vi.fn(async () => json({ detail: "Not Found" }, status)));
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const response = await request(path);
+      expect(response.status).toBe(502);
+      expect((await response.json()).code).toBe("ML_SERVICE_UNAVAILABLE");
+    });
+
   it("retries the same key immediately after upstream recovery", async () => {
     const fetch = vi.fn().mockResolvedValueOnce(json({ detail: privateDetail }, 503))
       .mockImplementation(async () => json(rows(["^NSEI"])));

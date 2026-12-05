@@ -122,6 +122,7 @@ export async function POST(request: Request) {
       // Inference is slow by nature (Random Forest refits per request), but
       // unbounded means a wedged ML service hangs this route forever.
       timeoutMs: 30_000,
+      symbolErrors: true,
     });
     // Persist prediction for historical outcome evaluation and audit logging
     await persistPrediction(prediction, supabase, user.id);

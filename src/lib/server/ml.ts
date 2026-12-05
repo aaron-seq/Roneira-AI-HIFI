@@ -1,11 +1,10 @@
 type FailureReason = "missing_backend_url" | "invalid_backend_url" | "missing_service_token"
-  | "upstream_http" | "upstream_transport" | "upstream_payload";
+  | "upstream_http" | "upstream_symbol" | "upstream_transport" | "upstream_payload";
 
 // Fixed messages per code: upstream detail text is never passed through.
 const FAILURES = {
   configuration: { status: 503, code: "ML_SERVICE_CONFIGURATION_ERROR", message: "Market service is not configured." },
-  // ML 404/422 describe the requested symbol (unknown ticker, no usable
-  // history, no valid estimate), not an outage, so the caller can act on them.
+  // Only for callers that opt in with `symbolErrors` (see fetchMLJson).
   notFound: { status: 404, code: "ML_SYMBOL_NOT_FOUND", message: "No market data was found for this symbol." },
   insufficientData: { status: 422, code: "ML_INSUFFICIENT_DATA", message: "This symbol does not have enough usable price history for this request." },
   unavailable: { status: 502, code: "ML_SERVICE_UNAVAILABLE", message: "Market service is temporarily unavailable." },
@@ -19,8 +18,8 @@ export class MLServiceError extends Error {
   constructor(readonly reason: FailureReason, readonly upstreamStatus?: number) {
     const configuration = reason === "missing_backend_url" || reason === "invalid_backend_url" || reason === "missing_service_token";
     const { status, code, message } = configuration ? FAILURES.configuration
-      : reason === "upstream_http" && upstreamStatus === 404 ? FAILURES.notFound
-      : reason === "upstream_http" && upstreamStatus === 422 ? FAILURES.insufficientData
+      : reason === "upstream_symbol" && upstreamStatus === 404 ? FAILURES.notFound
+      : reason === "upstream_symbol" && upstreamStatus === 422 ? FAILURES.insufficientData
       : FAILURES.unavailable;
     super(message);
     this.name = "MLServiceError";
@@ -65,10 +64,16 @@ function backendOrigin(): string {
   }
 }
 
-type RequestOptions = { method?: "GET" | "POST"; body?: string; timeoutMs?: number };
+type RequestOptions = {
+  method?: "GET" | "POST"; body?: string; timeoutMs?: number;
+  // /predict and /history answer 404/422 about the requested symbol (unknown
+  // ticker, no usable history, no valid estimate). Elsewhere, such as FastAPI's
+  // default 404 from a wrong ML_BACKEND_URL, they mean the service is broken.
+  symbolErrors?: boolean;
+};
 
 export async function fetchMLJson<T = Record<string, unknown>>(
-  path: string, { method = "GET", body, timeoutMs = 10_000 }: RequestOptions = {},
+  path: string, { method = "GET", body, timeoutMs = 10_000, symbolErrors = false }: RequestOptions = {},
 ): Promise<T> {
   // Resolve lazily: a healthy primary provider or an unauthorized request must
   // not be gated by configuration for an ML call it will never make.
@@ -97,7 +102,10 @@ export async function fetchMLJson<T = Record<string, unknown>>(
   } catch {
     throw new MLServiceError("upstream_transport");
   }
-  if (!response.ok) throw new MLServiceError("upstream_http", response.status);
+  if (!response.ok) {
+    const symbolError = symbolErrors && (response.status === 404 || response.status === 422);
+    throw new MLServiceError(symbolError ? "upstream_symbol" : "upstream_http", response.status);
+  }
   try {
     const payload: unknown = await response.json();
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Invalid object");

@@ -1,4 +1,4 @@
-/** A failed API response. Keeps the HTTP status and the server's stable `code`. */
+/** A failed API response: the server's `error` text as message, plus HTTP status and stable `code`. */
 export type RequestError = Error & { status: number; code?: string };
 
 /** GETs `url`, or POSTs `postBody` as JSON when one is given. */
@@ -13,8 +13,9 @@ export async function fetchJson<T>(url: string, postBody?: unknown): Promise<T> 
 
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
-    const code = (body as { code?: unknown } | null)?.code;
-    const error: RequestError = Object.assign(new Error(`Request failed: ${response.status}`), {
+    const { error: text, code } = (body ?? {}) as { error?: unknown; code?: unknown };
+    const message = typeof text === "string" && text ? text : `Request failed: ${response.status}`;
+    const error: RequestError = Object.assign(new Error(message), {
       status: response.status,
       code: typeof code === "string" ? code : undefined,
     });
@@ -25,8 +26,8 @@ export async function fetchJson<T>(url: string, postBody?: unknown): Promise<T> 
 }
 
 /**
- * User-facing copy for a failed request. `retry` is false where repeating the
- * same request cannot succeed; anything unrecognised gets the page's fallback.
+ * User-facing copy for a failed request. Retry is offered only for rate
+ * limiting, server errors and failures without a status (network, unknown).
  */
 export function requestErrorCopy(error: unknown, fallback: string): { message: string; retry: boolean } {
   const { status, code } = (error ?? {}) as Partial<RequestError>;
@@ -38,5 +39,8 @@ export function requestErrorCopy(error: unknown, fallback: string): { message: s
   }
   if (status === 401) return { message: "Your session has expired. Sign in again to continue.", retry: false };
   if (status === 429) return { message: "Too many requests right now. Wait a minute, then try again.", retry: true };
+  if (status !== undefined && status < 500) {
+    return { message: "This request was not accepted. Check your selection, or reload the page.", retry: false };
+  }
   return { message: fallback, retry: true };
 }

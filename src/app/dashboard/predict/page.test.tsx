@@ -74,6 +74,8 @@ describe("Prediction request and result states", () => {
       noHistory: [422, { error: "server text", code: "ML_INSUFFICIENT_DATA" }, false],
       session: [401, { error: "Unauthorized" }, false],
       throttled: [429, { error: "Too many requests" }, true],
+      rejected: [400, { error: "server text" }, false],
+      forbidden: [403, { error: "server text" }, false],
     } as const;
     const messages: Record<string, string> = {};
     for (const [name, [status, body, retry]] of Object.entries(failures)) {

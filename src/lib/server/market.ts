@@ -599,7 +599,8 @@ async function fetchMlHistory(
       config.fallbackSymbol ?? config.symbol
     )}&interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(
       range
-    )}`
+    )}`,
+    { symbolErrors: true }
   );
   if (!Array.isArray(payload.candles)) throw new MLServiceError("upstream_payload");
   const rows = payload.candles as JsonRecord[];
