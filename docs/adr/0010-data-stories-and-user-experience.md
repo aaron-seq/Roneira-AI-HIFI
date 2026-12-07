@@ -1,7 +1,7 @@
 # ADR 0010: Explain actual data with visible coverage and accessible evidence
 
 - **Status:** Proposed — human review requested, 2026-10-21.
-- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges.
+- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges. #198 was archived on 2026-10-27 without a recorded decision.
 - **Related issues:** [#138](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/138) · [#141](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/141) · [#175](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/175) · [#176](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/176) · [#187](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/187) · [#188](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/188) · [#190](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/190) · [#205](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/205)
 
 ## Context

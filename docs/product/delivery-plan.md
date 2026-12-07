@@ -1,6 +1,6 @@
 # Delivery plan, measures and risk register
 
-**Decision date:** 2026-10-20. Priorities are ordered by dependency and evidence, not promised delivery dates. GitHub issue/PR state is the execution record; this document does not close issues or claim a deployment.
+**Decision date:** 2026-10-20. Priorities are ordered by dependency and evidence, not promised delivery dates. GitHub issue/PR state is the execution record; this document does not close issues or claim a deployment. Historical record: the issues referenced below were closed by 2026-10-27.
 
 ## Evidence-based roadmap
 
@@ -13,8 +13,6 @@
 | 5 | Evaluate genuinely future outcomes and review stronger models | Analyst M4/M5 after #157 and rights/quality gates | #145; #183, #188 |
 | 6 | Compare horizons and plan portfolio risk clearly | Independent availability/latency per horizon, validated instrument/rupee risk math | #146/#163 |
 | 7 | Reconsider an optional hosted commercial offering | Open-source O2–O4; explicit future product decision, not a metric-triggered launch | No billing implementation scheduled |
-
-History and the frozen research study shipped in merged PR191; reliability and account-deletion repairs followed in PR195/197. The [2026-10-21 full audit](delivery-audit-2026-10-21.md) records current follow-ups and review debt, including prediction-history write integrity #202. Historical issue descriptions can contain superseded numbers or implementation assumptions: use the current PRD, code and linked dated report when refining acceptance criteria.
 
 ## Measurement dictionary
 
@@ -53,45 +51,6 @@ The 2026-10-19 study is historical evidence, not these future product KPIs. Its 
 
 Roles denote responsibilities, not staffed positions or assigned people. Assign a named issue owner during triage.
 
-## Backlog refinement and delivery workflow
+## Current tracking
 
-1. **Discover.** Attach a concrete user problem, current behavior, source evidence and governing PRD/gate. Search existing issues before creating a new one.
-2. **Refine.** State scope/non-goals, input/data/privacy contract, acceptance fixtures, dependencies, rollout and rollback. Mark uncertain rights, metrics or design choices explicitly.
-3. **Implement.** Use a focused branch/PR and synthetic financial/security regressions. Run real authorized providers separately; keep credentials, private data and restricted raw datasets untracked.
-4. **Review independently.** Recompute meaningful financial/model quantities; inspect Auth/RLS and failure recovery. Green unit tests alone do not establish provider freshness, production readiness or forecast skill.
-5. **Validate and release.** Record exact tested commit, required CI, local SQL/Auth/browser evidence, dataset/config/artifact hashes where relevant, remaining issues and release limitations. Merge reviewed work within the user's authorization; deployment is a separate target-aware decision.
-6. **Observe.** Measure the defined operational/product outcomes, resolve incidents and add regressions. A changed dataset/protocol gets a new identity. Do not relabel an old result to imply improvement.
-
-A reproducible defect or financial/security invariant failure blocks its affected release. Roll back the affected feature/model/feed while preserving private history, evidence and permission boundaries. Additive database changes should not be undone by deleting user records.
-
-## Linked contributor work
-
-These work items are live GitHub issues. Their acceptance criteria describe remaining work, not implemented features. The initial registry/validator/synthetic data foundation is implemented in `data/`; corporate-action and revision checks remain separate.
-
-| Issue | Actionable title | Acceptance/dependencies |
-|---|---|---|
-| #182 | Add transaction/cash-flow ledger and reconcile portfolio balances | Idempotent events/corrections; buys/partial sells/re-entry/dividends/splits/fees and opening balances; review basis in ADR0005; reconcile before #147. Both are separate children of master #189. |
-| #183 | Record forward predictions and resolve outcomes by actual sessions | Immutable issuance/input/model evidence, correct #157 semantics, delayed/suspended sessions, revision policy, coverage/base-rate reports; private reads. Extends #145. |
-| #184 | Audit provider entitlements and enforce permitted public feed/export use | Provider/plan/use/retention/attribution evidence for every enabled path; reject or disable unverified public use; no raw/private-data commits. |
-| #185 | Version dataset manifests and validate corporate-action/session quality | Canonical schema, symbols/currencies/timezones/adjustments, hash/range validation, duplicate/missing/split/dividend fixtures; explicit revised datasets. Builds on #179/#168. |
-| #190 | Define quote freshness, currency and coverage contracts | Per-provider observed-source versus receipt time, stale/unknown states, wrong-currency FX/quotes, displayed exclusion reasons; measured thresholds before service claims. |
-| #188 | Define independent research artifact and forecast-claim promotion gates | Predeclared criteria, unseen/prospective evidence, data rights, trusted hashes/horizon compatibility, resource budget and previous-bundle rollback; retain research-only rejection. Extends #145/#180. |
-
-## Live project tracking
-
-[Delivery tracker #189](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/189) links the workstreams. GitHub Projects list/create returned `Resource not accessible by integration` in this session; no board was created. Repository milestones and labels provide the supported live management view:
-
-| Milestone | Evidence gate |
-|---|---|
-| [M1 — Trustworthy portfolio foundation](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/1) | Private, correct valuation/history and account/date contracts |
-| [M2 — Governed data and honest ML](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/2) | Rights, quality, reproducibility and measured forecast evidence |
-| [M3 — Transaction-aware performance](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/3) | Reconciled events/cash/basis before returns and attribution |
-| [M4 — Evidence-gated public pilot](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/4) | Reliability, provider permissions, usability and release evidence |
-
-The live dashboard now organizes all open work as native sub-issues. Prioritize #202 (prediction-history write integrity), #205 (truthful sign-in preview), #201 (credential-remediation evidence) and the existing foundation tasks. #157 (session dates), #182 (ledger) and #190 (source contracts) are ready for ADR review before unresolved choices are coded. #184/#185/#180/#181/#188/#149 have scoped implementation steps; public use and promotion remain separately gated. #168 is the bounded public-pipeline regression good first issue. Policy #196 remains blocked on product ownership. Choose an item, volunteer as its named owner and link its focused PR; no individual is assigned or delivery date promised here.
-
-Labels are `area:portfolio/ml/data/platform/product`, `priority:P0/P1/P2` and `status:ready/blocked/backlog/in-progress`. P0 is reserved for immediate security/data-integrity incidents, P1 for foundations/release blockers and P2 for important dependent improvements. Closed GitHub state records completion. Keep implementation work in progress small and re-triage dependencies before starting.
-
-`review:adr`, `review:pr` and `decision:needed` distinguish review queues and unresolved choices from implementation status. Use the [ADR index](../adr/README.md) and [issue-to-decision map](issue-decision-map.md); merging an ADR proposal does not approve a future financial/privacy policy or a new model. The original snapshot had no open PRs; the live tracker links the new documentation PR for human review.
-
-Additional linked tasks cover the actual invalid Technical projection #181, net-of-cost paper study #186, consented usability pilot #187, release/promotion automation #188 and source freshness/currency contracts #190. New code/model proposals use the repository issue forms and PR template.
+Active work is tracked in [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5) and [Project #16](https://github.com/users/aaron-seq/projects/16). The release-blocking and rollback rules are in [CONTRIBUTING.md](../../CONTRIBUTING.md#release-process).

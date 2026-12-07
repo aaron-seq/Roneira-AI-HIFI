@@ -1,7 +1,7 @@
 # ADR 0007: Expose actual algorithms, unavailable forecasts and honest scores
 
 - **Status:** Proposed — human review requested, 2026-10-21.
-- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges.
+- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges. #198 was archived on 2026-10-27 without a recorded decision.
 - **Related issues:** [#142](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/142) · [#143](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/143) · [#145](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/145) · [#158](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/158) · [#171](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/171) · [#172](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/172) · [#180](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/180) · [#181](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/181) · [#192](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/192)
 
 ## Context

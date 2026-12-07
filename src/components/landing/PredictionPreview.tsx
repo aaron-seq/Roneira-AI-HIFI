@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import type { PredictionResult } from "@/lib/market/types";
+import { unavailableReason } from "@/components/prediction/AnalysisMethod";
 import { formatPercent, formatPrice, getSignalBadgeClass, getTickerCurrency } from "@/lib/utils";
 
 const PREVIEW_TICKERS = [
@@ -30,16 +32,18 @@ function SignalIcon({ signal }: { signal: string }) {
 }
 
 /**
- * Runs a real ensemble prediction through /api/predict -- the same public,
- * unauthenticated route the dashboard uses -- so a logged-out visitor gets a
- * genuine model output, not a mocked demo.
+ * Runs a real ensemble prediction through /api/predict, the same route the
+ * dashboard uses. That route requires a signed-in session and answers 401
+ * otherwise, so a signed-out visitor is pointed to sign-in rather than told the
+ * model is down.
  */
 export function PredictionPreview() {
   const [ticker, setTicker] = useState("AAPL");
   const [timeframe, setTimeframe] = useState("3month");
   const [result, setResult] = useState<PredictionResult | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"signin" | "unavailable" | null>(null);
+  const resultIsFallback = Boolean(result?.fallback || result?.model_status?.fallback);
 
   async function runPrediction() {
     setLoading(true);
@@ -52,6 +56,10 @@ export function PredictionPreview() {
         body: JSON.stringify({ ticker, timeframe, model_type: "ENSEMBLE" }),
       });
 
+      if (response.status === 401) {
+        setError("signin");
+        return;
+      }
       if (!response.ok) {
         throw new Error("Prediction service is unavailable right now");
       }
@@ -59,7 +67,7 @@ export function PredictionPreview() {
       const data = (await response.json()) as PredictionResult;
       setResult(data);
     } catch {
-      setError("Couldn't reach the prediction model. Please try again shortly.");
+      setError("unavailable");
     } finally {
       setLoading(false);
     }
@@ -79,7 +87,7 @@ export function PredictionPreview() {
             Try a live ensemble prediction
           </h3>
           <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
-            Real inference, no sign-in required
+            Real inference, sign-in required
           </p>
         </div>
       </div>
@@ -137,11 +145,36 @@ export function PredictionPreview() {
             className="mt-4 text-xs"
             style={{ color: "var(--color-loss)" }}
           >
-            {error}
+            {error === "signin" ? (
+              <>
+                Predictions need an account.{" "}
+                <Link href="/login" className="font-medium underline" style={{ color: "var(--color-info)" }}>
+                  Sign in
+                </Link>{" "}
+                to run one.
+              </>
+            ) : (
+              "Couldn't reach the prediction model. Please try again shortly."
+            )}
           </motion.p>
         )}
 
-        {result && (
+        {result && resultIsFallback && (
+          <motion.p
+            key={`${result.ticker}-${result.timeframe}-fallback`}
+            role="status"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="mt-4 text-xs"
+            style={{ color: "var(--color-warning)" }}
+          >
+            No supported forecast for {result.ticker}: {unavailableReason(result.fallback_reason ?? result.model_status?.fallback_reason)}.
+            {" "}The reference repeats the latest close; it is not a forecast or a trading signal.
+          </motion.p>
+        )}
+
+        {result && !resultIsFallback && (
           <motion.div
             key={`${result.ticker}-${result.timeframe}`}
             initial={{ opacity: 0, y: 8 }}

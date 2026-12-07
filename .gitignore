@@ -18,7 +18,8 @@ out/
 __pycache__/
 *.py[cod]
 *.egg-info/
-.venv/
+.venv*/
+.coverage
 dist/
 
 # ML Models
@@ -54,7 +55,10 @@ ml/exports/
 .DS_Store
 *.log
 
-venv/
+venv*/
+
+# Agent worktrees (large, local-only checkouts)
+.claude/worktrees/
 
 # Backtest price cache (ml/backtest.py) -- re-downloadable, not source.
 ml/.cache/

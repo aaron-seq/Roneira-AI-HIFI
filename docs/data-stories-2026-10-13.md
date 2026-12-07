@@ -1,8 +1,8 @@
 # Market and portfolio stories — engineering and validation
 
-The user chose market and portfolio insights from actual data. The implementation
-uses existing quote and holding queries; it adds no narrative AI service, new
-dependency, broker action, database migration or model tuning.
+Calculation contract and dated validation for the market and portfolio stories.
+Historical record from 2026-10-13. The stories use existing quote and holding
+queries; they add no broker action, database migration or model tuning.
 
 ## Findings, decision and data contract
 
@@ -15,8 +15,6 @@ return. Root cause: aggregation/presentation lacked data-availability contracts.
 Five whys: misleading counts used numeric defaults; those defaults collapsed
 missing comparisons; quote types lacked availability; independent holdings and
 quotes queries hid quote failure; tests did not distinguish unknown from unchanged.
-The engineering review was recorded before implementation in the execution
-workspace at `/workspace/.setup/data-stories-review/engineering-review.md`.
 
 We chose additive `changeAvailable`/`changePercentAvailable` flags, deterministic
 builders and a shared accessible section. Zero means an observed flat move only
@@ -74,36 +72,9 @@ Public query keys subscribe to the current user identity so successful sign-in r
 Performance is linear over fetched instruments/holdings. Reverting the slice
 removes the stories/additive fields; there is no schema or data migration.
 
-## Runtime setup and known limits
-
-A disposable local PostgreSQL17/GoTrue/PostgREST/Kong stack was set up using
-verified cached image digests, with only gateway54321 published on loopback.
-It applies 75 real Auth migration versions and all 11 repository migrations
-(001–012, no004 file). Optional committed demo/admin holdings are synthetic
-integration fixtures. Database/gateway state is temporary; generated local
-credentials stay in runtime memory/container configuration, and no pasted
-hosted credentials are copied into files.
-
-Twelve local checks passed: real signup, signin/refresh/getUser/logout, SSR
-cookies, owner/cross-user/anonymous RLS, role/RPC restrictions, private
-watchlist/audit data, committed alert rollback/RLS assertions and ML readiness.
-Auth admin hard-delete still returns500: `audit_log.user_id ON DELETE SET NULL`
-conflicts with migration009's append-only update trigger. This is tracked as
-[issue174](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/174); its guard
-was not weakened. This failure is distinct from the passed component workflow.
-
-Storage, Realtime, Studio, SMTP and OAuth are omitted; current notifications
-use HTTP polling. No hosted authentication/deployment, user portfolio or
-upstream provider credential validity is established by local fixture checks.
-Provider/hosted key values still need secure environment bindings.
-
-The tested install/start instructions and variable requirements are saved in
-the cloud environment draft. Saving a draft does not apply values or publish
-the snapshot; review/save environment settings and publish through the product.
-
 ## Validation and reproduction
 
-The current suites pass 312 web tests and 202 ML tests, plus lint, type checks and the production build.
+At the time, the suites passed 312 web tests and 202 ML tests, plus lint, type checks and the production build.
 Financial regressions cover signed/flat/unknown comparisons, missing quotes, invalid
 FX/holdings, overflow, zero cost basis, partial-book denominators and the mixed
 invalid comparison baseline. Hook/page tests cover loading, quote failure/retry,
@@ -122,9 +93,6 @@ The captured snapshot had usable prices for 11 of 12 configured regional indices
 
 ![Synthetic local holdings with actual quotes at 390px](data-stories-portfolio-390.png)
 
-Evidence is preserved under `/workspace/.setup/data-stories-review/`.
-
 Run the documented root lint/type/web/build commands and the ML pytest suite.
-Local integration uses the saved disposable setup instructions; ordinary application
-startup does not seed or migrate a hosted project. Revert the complete stories slice
+Ordinary application startup does not seed or migrate a hosted project. Revert the complete stories slice
 to roll back; no migration reversal or user-data change is required.

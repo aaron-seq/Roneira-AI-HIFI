@@ -1,7 +1,8 @@
 # Architecture
 
-Roneira AI HIFI is an AI-assisted financial intelligence platform: live market data, ML
-price projections, portfolio and watchlist tracking, and an append-only audit trail.
+Roneira AI HIFI is a portfolio-tracking and forecast-research workspace: provider
+quotes, research price estimates, portfolio and watchlist tracking, and an
+append-only audit trail.
 
 The maintained runtime surfaces are Next.js, FastAPI and Supabase. The `data/`
 project and disposable database/Auth tests support them in CI; see
@@ -50,8 +51,8 @@ graph TD
 
 Browser market-data and prediction calls go through Next.js routes. The FastAPI
 service is publicly reachable by its server caller; `X-ML-Service-Token` protects
-its data/inference endpoints. CORS is not that access boundary. `/` and `/health`
-remain public. Prediction additionally requires the Supabase user session.
+its data/inference endpoints. CORS is not that access boundary. `/`, `/health`,
+`/docs`, `/redoc` and `/openapi.json` remain public. Prediction additionally requires the Supabase user session.
 Browser Supabase clients also call Auth and private tables directly under RLS.
 
 ## Canonical surfaces
@@ -62,17 +63,26 @@ Browser Supabase clients also call Auth and private tables directly under RLS.
 | `ml/` — FastAPI ML service | Railway/Render |
 | `supabase/` — migrations | Supabase (hosted) |
 
-`data/` contains the dataset registry, synthetic fixtures and validators. Earlier
-Vite/Express/Socket.IO and alternate ML services were removed; Git history
-preserves them. They are not supported startup paths.
+| Path | Purpose |
+|---|---|
+| `src/app/` | Dashboard routes and Next.js API handlers |
+| `src/components/` | UI, accessible controls, analysis and portfolio views |
+| `src/lib/` | Account hooks, market normalization, financial calculations and server helpers |
+| `ml/app/` | Model inference, contracts and data endpoints |
+| `ml/train_models.py`, `ml/backtest.py` | Offline fitting and historical walk-forward evaluation |
+| `ml/artifacts/generated/` | Reviewed shipped model bundles and metadata |
+| `supabase/migrations/`, `supabase/tests/` | Database schema, RLS and SQL regressions |
+| `data/` | Dataset registry, contracts, synthetic fixtures and data validation |
+| `docs/` | Product PRDs, delivery plan, design decisions, validation reports and captured screens |
+
+Earlier Vite/Express/Socket.IO and alternate ML services were removed; Git
+history preserves them. They are not supported startup paths.
 
 Local Supabase and disposable PostgreSQL/GoTrue integration tests use Docker.
 The web and ML development servers run directly; there is no maintained Compose
-stack for them. [CI](.github/workflows/ci.yml) checks web/build, ML, data,
-disposable database migrations/RLS, real GoTrue deletion, security scans and
-required deployment files. Hosted availability needs separate verification.
-The [native pre-commit hook](.husky/pre-commit) runs web checks and conditional
-ML/data checks. [Contributing](CONTRIBUTING.md) explains the workflow.
+stack for them. CI and the pre-commit hook are described in
+[Contributing](CONTRIBUTING.md#testing-requirements). Hosted availability needs
+separate verification.
 
 ## Frontend (`src/`)
 
@@ -88,9 +98,9 @@ ML/data checks. [Contributing](CONTRIBUTING.md) explains the workflow.
   to nothing.
 
 ```
-src/app/         routes: api/, dashboard/, login/, signup/
-src/components/  auth/ charts/ prediction/ shared/ ui/
-src/lib/         client/ server/ market/ news/ stores/ supabase/ hooks/
+src/app/         routes: api/ dashboard/ login/ signup/
+src/components/  auth/ charts/ insights/ landing/ news/ portfolio/ prediction/ shared/ ui/
+src/lib/         alerts/ client/ hooks/ insights/ market/ news/ portfolio/ server/ stores/ supabase/
 ```
 
 ### Design direction
@@ -183,14 +193,8 @@ threadpool. `/market-data` additionally fans out across symbols with a
 `ThreadPoolExecutor` — fetching 16 symbols serially took long enough that callers timed
 out first.
 
-| Model | Kind | Trained? |
-|---|---|---|
-| `RANDOM_FOREST` | sklearn RandomForest, refit per request with label-resolution-purged TimeSeriesSplit | yes, requested session horizon |
-| `TECHNICAL` | rule-based indicators (RSI, MACD, Bollinger, EMA, Stochastic, ADX, Supertrend, Ichimoku, Anchored VWAP) | n/a — deterministic |
-| `PVD_MOMENTUM` | price/volume/divergence momentum engine | n/a — deterministic |
-| `LSTM` slot | gradient-boosted (xgboost), 60-step feature windows | yes, offline artifact |
-| `GAN` slot | gradient-boosted (xgboost), 30-step feature windows | yes, offline artifact |
-| `ENSEMBLE` | equal blend of compatible RF / Technical / PVD / LSTM members | n/a |
+The [model guide](ml/MODELS.md) lists the six methods and owns the feature,
+horizon, purging and evaluation contracts.
 
 `ENSEMBLE` returns a `components` array alongside the blended `predicted_price` — each
 constituent's own price target, heuristic score, weight, signal, backend and trained
@@ -203,24 +207,12 @@ unsupported members, which receive no weight. Agreement/proximity is descriptive
 does not increase confidence. Every response includes daily input provenance and
 fallback state; a fallback is audited but not inserted into forecast history/cache.
 
-**TensorFlow is not a dependency.** Both sequence slots use XGBoost bundles and
-retain their compatibility names. They are not recurrent LSTM or generative GAN
-networks. TensorFlow training is disabled. The four reviewed bundle/metadata files
-under `ml/artifacts/generated/` are committed for startup without offline fitting;
-provider data fetches are still required and Random Forest fits per request.
-
-Only trusted artifacts may be loaded: joblib/pickle can execute code. A bundle's
-feature/window schema and trained session horizon must match the request; feature
-padding and unsupported-horizon promotion are rejected. Keep candidate training
-separate from deployed artifacts. Staleness or a successful fit is not promotion
-approval.
-
-The [model guide](ml/MODELS.md) owns feature, horizon, purging and evaluation
-contracts. The shipped 30-session bundles did worse than no change in their
-recorded held-out assessment. The [frozen real-market study](ml/research/results-2026-10-19.md)
-did not justify promoting a candidate. Older benchmark caveats are retained in
-[the model reference](ml/MODELS.md#historical-benchmark-caveat); no trading edge or
-position-sizing recommendation follows from those results.
+TensorFlow is not a dependency; `LSTM` and `GAN` are XGBoost bundles. The four
+reviewed bundle/metadata files under `ml/artifacts/generated/` are committed, so
+the service starts without offline fitting. Provider data fetches are still
+required and Random Forest fits per request. Load only trusted artifacts:
+joblib/pickle can execute code. A successful fit is not promotion approval; the
+[2026-10-19 study](ml/research/results-2026-10-19.md) promoted no candidate.
 
 ## Database (Supabase Postgres)
 
@@ -235,25 +227,16 @@ Migrations in `supabase/migrations/`, applied in filename order (there is no `00
 | `portfolio_valuation_snapshots` | private per-user/currency/UTC-day aggregate captures; server-calculated value/cost, coverage and source metadata |
 | `audit_log` | append-only |
 | `predictions_cache` | short-lived, `expires_at` |
-| `prediction_history` | durable forecast records; exchange-session outcome dates remain tracked in issue157 |
+| `prediction_history` | durable forecast records; exchange-session outcome dates are unresolved (issue #157 was archived on 2026-10-27) |
 | `news_preferences` | per-user feed configuration |
+| `notifications` | in-app price-alert notifications written by the cron delivery (migrations 011/012); users read theirs and can mark them read |
 | `market_data.stock_prices` | OHLCV cache; backend-only, RLS off by design |
 
-Portfolio history uses authenticated `GET/POST /api/portfolio/history`. Reads
-are filtered to the signed-in owner under RLS. A POST accepts only currency,
-reads that user's current holdings, fetches quotes/FX, rechecks for edits and
-values the book with the shared finite-value calculator. Service-only
-`save_portfolio_valuation_snapshot` guards same-day writes by capture time so
-an older delayed request cannot replace a newer one. A separate holdings
-observation time records which current book was read; this is an observation,
-not an atomic broker ledger. Aggregate captures do not retain each historical
-position's quantity/price/basis. Missing days and partial valuation stay explicit.
-
-The client scopes queries/mutations to account identity and checks the active
-session before and after requests. Opening the portfolio attempts a capture
-once when the current UTC day is missing; explicit saving updates today's row.
-There is no unattended daily scheduler or backfill. Recorded cost/current value
-and unrealized P&L exclude realized gains and cash-flow-adjusted returns.
+Portfolio history uses authenticated `GET/POST /api/portfolio/history`. The
+server values the caller's current book, and a service-only function keeps the
+newest capture per UTC day and currency. The
+[history contract](docs/portfolio-history.md) covers the calculation, write
+ordering and client behavior.
 
 RLS is enabled on every `public` table. Two constraints worth knowing:
 
@@ -266,17 +249,13 @@ RLS is enabled on every `public` table. Two constraints worth knowing:
   anon; without the policy anon sees zero rows, so every username looks free and every
   login looks like a wrong password.
 
-Migration014 removes the permissive audit INSERT policy and direct INSERT grants
-from `anon` and `authenticated`. Session-verified server routes use the admin client
-to append actor-bound records; signup/portfolio/watchlist triggers write as their
-owner. SELECT RLS remains account-scoped. Migration 015 permits only nested
-nonnull→null live-profile unlinking when the actual parent is absent and every
-other event field is unchanged. Normal portfolio/watchlist deletes retain their
-live actor; account cascades record a null link and unchanged OLD evidence.
-Other UPDATE/DELETE operations remain rejected even for `service_role`, which
-otherwise bypasses RLS. This repairs #174; it is not erasure of audit JSON or
-existing unlinked forecast history. [ADR 0002](docs/adr/0002-audit-retention-on-account-deletion.md)
-records the contract and unresolved policy #196. Client-reported events are not
+Migration 014 removes direct client audit INSERT. Session-verified server routes
+use the admin client to append actor-bound records; signup/portfolio/watchlist
+triggers write as their owner. Migration 015 lets account deletion clear the live
+profile link while every other event field stays unchanged. Other UPDATE/DELETE
+operations remain rejected, even for `service_role`. This is not erasure of audit
+JSON. [ADR 0002](docs/adr/0002-audit-retention-on-account-deletion.md) records
+the contract and the unresolved retention policy. Client-reported events are not
 independent proof that the named operation occurred.
 
 ## Auth
@@ -294,20 +273,11 @@ Supabase Auth with cookie sessions via `@supabase/ssr`.
 ## Environment
 
 The [README configuration table](README.md#configuration) and [.env.example](.env.example)
-define the environment variables. Hosting requires an actual server-side
-`ML_BACKEND_URL` and the same private `ML_SERVICE_TOKEN` on both services; a local
-localhost default is not a deployed backend. A healthy ML process does not prove
-that token-protected provider calls succeed.
-
-Provider permissions, quotas and optional Upstash configuration affect coverage
-and rate limiting. Hosted setup, migration ordering, cold-start limits and
-recovery are documented in [Deployment](DEPLOYMENT.md). Installation, startup
-and test commands are maintained in the [README](README.md#getting-started).
-
-## Commands
-
-Use the [README quickstart](README.md#getting-started) and
-[validation commands](README.md#training-and-testing) for the maintained command list.
+define the environment variables. Provider permissions, quotas and optional
+Upstash configuration affect coverage and rate limiting. Hosted setup, migration
+ordering, cold-start limits and recovery are documented in
+[Deployment](DEPLOYMENT.md). Installation, startup and test commands are
+maintained in the [README](README.md#getting-started).
 
 ## Guardrails
 

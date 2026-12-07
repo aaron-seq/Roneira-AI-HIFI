@@ -1,7 +1,7 @@
 # ADR 0005: Reconcile an append-only ledger before reporting investment returns
 
 - **Status:** Proposed — human review requested, 2026-10-21.
-- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges.
+- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges. #198 was archived on 2026-10-27 without a recorded decision.
 - **Related issues:** [#147](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/147) · [#163](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/163) · [#182](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/182)
 
 ## Context

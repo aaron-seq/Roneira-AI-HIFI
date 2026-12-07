@@ -2,8 +2,7 @@
 Artifact-backed second sequence regression slot for stock price prediction.
 
 Training is performed offline; runtime inference only loads the saved
-gradient-boosted artifact on startup. Optional TensorFlow GAN training is
-experimental and unavailable until its validation contract has been corrected.
+gradient-boosted artifact on startup.
 """
 from __future__ import annotations
 
@@ -36,7 +35,7 @@ class GANPredictor:
     gb_model_filename = "gan_gbm.joblib"
     metadata_filename = "gan_metadata.json"
 
-    def __init__(self, sequence_length: int = 30, latent_dim: int = 32, epochs: int = 20, batch_size: int = 32):
+    def __init__(self, sequence_length: int = 30):
         self.sequence_length = sequence_length
         self._generator = None
         self._metadata: dict[str, float | int | str | list[str]] = {}
@@ -81,13 +80,6 @@ class GANPredictor:
         features["sma_ratio"] = df["Close"].rolling(20).mean().fillna(df["Close"]) / df["Close"]
         features["volatility"] = df["Close"].pct_change().rolling(10).std().fillna(0)
         return features.fillna(0).values
-
-    def train(self, datasets: list[pd.DataFrame], horizon_days: int = 30) -> dict:
-        """The optional TensorFlow path is experimental and unvalidated."""
-        raise RuntimeError(
-            "TensorFlow GAN training is experimental and has no validated "
-            "origin/horizon contract. Use train_gradient_boost instead."
-        )
 
     def train_gradient_boost(self, datasets: list[pd.DataFrame], horizon_days: int = 30) -> dict:
         """

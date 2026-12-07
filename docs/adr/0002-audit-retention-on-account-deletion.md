@@ -106,19 +106,6 @@ authorization. Retention/erasure policy remains a separate product decision.
 | Secrets/logging/errors | Tests use generated disposable credentials, never supplied keys; no response-body/token dumps. HTTP failures report status and route. |
 | Races/replay/cache | Whole-transaction rollback/retry on conflict; no missing-audit success. No immediate global JWT revocation claim or new deletion endpoint. |
 
-Approximate change budget: three existing functions in one migration (~65 lines),
-SQL regression (~165), isolated real-Auth runner (~235), CI wiring (~17), and
-focused contract/setup references. The runner is needed because the repository's
-SQL bootstrap cannot exercise GoTrue HTTP. No application dependency, lockfile,
-model, UI or generic deletion abstraction changes.
-
-TDD: SQL and real GoTrue tests reproduce 014's immutable-UPDATE/HTTP 500 failure.
-015 passes those tests. Removing definer visibility or the other-fields comparison
-independently fails the attack regressions. No refactor phase is needed beyond
-the three owning functions. A separate reviewer caught an AFTER-trigger ordering
-weakness in the test; the attack now runs before FK cleanup to exercise the exact
-field-preservation condition.
-
 ## Verified evidence (2026-10-21)
 
 - SQL on the old guard fails with `audit_log is append-only: UPDATE is not permitted`.

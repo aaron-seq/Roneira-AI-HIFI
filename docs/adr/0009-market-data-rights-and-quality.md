@@ -1,7 +1,7 @@
 # ADR 0009: Govern provider rights, provenance, freshness and revisions
 
 - **Status:** Proposed — human review requested, 2026-10-21.
-- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges.
+- **Review record:** [#198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198); no approval inferred from existing code or merges. #198 was archived on 2026-10-27 without a recorded decision.
 - **Related issues:** [#28](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/28) · [#29](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/29) · [#30](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/30) · [#32](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/32) · [#33](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/33) · [#128](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/128) · [#159](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/159) · [#168](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/168) · [#184](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/184) · [#185](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/185) · [#190](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/190) · [#207](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/207)
 
 ## Context

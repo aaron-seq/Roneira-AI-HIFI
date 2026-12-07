@@ -967,11 +967,6 @@ class TestArtifactBackedDeepLearning:
         assert stub.calls == 0
 
     @pytest.mark.parametrize("factory", [LSTMPredictor, GANPredictor])
-    def test_experimental_tensorflow_training_is_blocked(self, factory, sample_data):
-        with pytest.raises(RuntimeError, match="experimental"):
-            factory().train([sample_data], horizon_days=30)
-
-    @pytest.mark.parametrize("factory", [LSTMPredictor, GANPredictor])
     @pytest.mark.parametrize("content", ["{", "[]", "null"])
     def test_malformed_metadata_does_not_crash_startup(self, factory, content, tmp_path, monkeypatch):
         monkeypatch.setenv("ML_MODEL_DIR", str(tmp_path))

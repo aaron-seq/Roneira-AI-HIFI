@@ -10,26 +10,36 @@ the deleted legacy Docker Compose services.
 | `ml/` | **Render** (prototype recipe) or **Railway** | `uvicorn app.main:app` — the FastAPI ML service. |
 | `supabase/` | **Supabase** (hosted) | Postgres, Auth, RLS policies, audit triggers. |
 
-Browser market-data and inference requests go through Vercel's Next.js routes.
-Browser Supabase clients also call Supabase directly for authentication and
-private records under RLS. The ML service is reached server-side by the Next.js
-route handlers, never directly by the client.
+Request routing and trust boundaries are described in
+[Architecture](ARCHITECTURE.md#system-shape).
 
 ---
 
 ## 1. Supabase
 
 1. Create a project at https://supabase.com.
-2. Apply `supabase/migrations/*.sql` **in filename order**, 001 through 015
+2. Apply every `supabase/migrations/*.sql` file **in filename order**
    (`004` is absent). For CLI deployment, link the intended project with
    `npx supabase link --project-ref <project-ref>` before `npx supabase db push`.
-   Migrations 007–009 fix bugs found after `001` was already live — 007 RLS
-   admin-policy recursion, 008 anon username lookup (login breaks without it),
-   009 makes `audit_log` append-only via triggers, which hold even against a
-   `service_role` connection. Migration 010 locks self-edits of the user role;
-   011 adds price-alert state; 012 delivers an armed alert and notification
-   atomically, with retry and privilege checks. Migration 013 adds private portfolio valuation snapshots and a service-only ordered-save function; apply it before deploying portfolio history routes. Migration 014 removes direct client audit INSERT access. Deploy the trusted audit-writing routes before or with 014; retain those routes and the restrictive permissions during rollback. Migration 015 repairs Auth hard-delete while retaining immutable audit events; run it as the trusted migration owner. It does not authorize production account deletion or establish erasure. Review [ADR 0002](docs/adr/0002-audit-retention-on-account-deletion.md) for retained data and rollback limits. Never apply `supabase/seed.sql`
-   or the disposable `supabase/tests/bootstrap.sql` to a hosted project.
+   - 007 fixes admin-policy recursion, which breaks every request touching
+     users, holdings, transactions and audit_log; 008 fixes anon username
+     lookup, without which username login breaks (see
+     [Architecture](ARCHITECTURE.md#database-supabase-postgres)). 009 makes
+     `audit_log` append-only via triggers, even for a `service_role` connection.
+   - 010 locks self-edits of the user role. 011 and 012 add price-alert state and
+     atomic alert/notification delivery, which the cron needs.
+   - Apply 013 (portfolio valuation snapshots) before deploying the portfolio
+     history routes.
+   - 014 removes direct client audit INSERT. Deploy the trusted audit-writing
+     routes before or with it, and keep both the routes and the restrictive
+     permissions during a rollback.
+   - Run 015 as the trusted migration owner. It repairs Auth hard-delete: audit
+     events are kept and their live profile links are cleared. It does not erase
+     retained personal data or authorize production account deletion. See
+     [ADR 0002](docs/adr/0002-audit-retention-on-account-deletion.md) for retained
+     data and rollback limits.
+   - Never apply `supabase/seed.sql` or the disposable
+     `supabase/tests/bootstrap.sql` to a hosted project.
 3. From Settings → API, copy the project URL, the `anon` key, and the
    `service_role` key.
 
@@ -39,7 +49,8 @@ Railway and Render both work; the service is a standard uvicorn app.
 
 - **Root directory:** `ml`
 - **Start command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-  (already in `ml/Procfile` and `ml/railway.json`)
+  (already in `ml/Procfile`; Railway also reads `ml/railway.json` until
+  2027-01-01, see [Railway dashboard setup](#railway-dashboard-setup))
 - **Python:** `3.11.9`; `ml/runtime.txt` for Railway and `PYTHON_VERSION` for Render
 - **Build:** `pip install -r requirements.txt`
 
@@ -63,8 +74,8 @@ Vercel app or Supabase data. No production secret is stored in the file.
    quota or hosted build success.
 3. For an existing manually managed service, use these equivalent settings.
    Do not import a second Blueprint over it without reviewing resource
-   ownership. Generate a new token privately with `openssl rand -hex 32` and
-   set it as `ML_SERVICE_TOKEN` in that service's environment.
+   ownership. Generate a new token privately and set it as `ML_SERVICE_TOKEN`
+   in that service's environment.
 
    | Setting | Value |
    |---|---|
@@ -128,29 +139,26 @@ The retired `ml-service/` tree is not the current service. Railpack supports
 file takes precedence, so check for an old override if the build selects another
 Python version.
 
-**Legacy config-file compatibility:** Railway has deprecated `railway.json` /
-`railway.toml`. New services cannot opt into that mechanism; legacy services
-that already use it retain support only until **2026-12-01**, according to the
-current [migration guide](https://docs.railway.com/infrastructure-as-code#migrating-from-config-as-code).
-For an eligible existing service, its Railway Config File path is
-`/ml/railway.json`, independently of Root Directory. That compatibility recipe
-now selects Railpack and the same start/health settings as the table. A config
-file overrides dashboard values while it is active. Set the dashboard values
-explicitly and verify the deployment's effective settings; do not rely solely
-on a file that will stop being read. Leave the config-file setting unset for a
-dashboard-managed service.
+**Legacy config file:** Railway has deprecated Config as Code (`railway.json` /
+`railway.toml`), and new services cannot opt into it. For existing services,
+Railway reads the file on every deploy until a hard cutoff on **2027-01-01**,
+and the file overrides dashboard values
+([Railway docs](https://docs.railway.com/infrastructure-as-code)). Railway also
+reads a file at the service root when no Config File path is set; with Root
+Directory `/ml`, that is `ml/railway.json`. That file selects Railpack and the
+same start and health settings as the table. Set the dashboard values
+explicitly. To stop using the file, first clear the service's Config File path,
+then delete `ml/railway.json` and push that deletion.
 
 For durable managed configuration, import the existing target into Railway's
 current Infrastructure as Code workflow and review its plan before applying it.
 Preserve service/domain/environment identities and secret bindings; do not
 replace the project or rotate credentials as part of an unreviewed import.
-The migration is tracked in [#209](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/209).
 This connection-repair guide does not provision an IaC stack or accept a paid
 resource plan.
 
-Add `ML_SERVICE_TOKEN` under the service's Variables using a newly generated
-secret. Generate it privately with `openssl rand -hex 32`; copy the same value
-to Vercel's server-side `ML_SERVICE_TOKEN` setting. Do not put it in Git, a
+Add `ML_SERVICE_TOKEN` under the service's Variables and copy the same value to
+Vercel's server-side `ML_SERVICE_TOKEN` setting. Do not put it in Git, a
 public-prefixed variable or a chat message.
 
 Deploy the service, then use **Settings → Networking → Generate Domain** to
@@ -179,11 +187,13 @@ together; rollback by reverting the complete change. TensorFlow training is disa
 
 This is not optional. The service is publicly routable so Vercel can reach it,
 and CORS is a browser policy that does nothing against a non-browser client — so
-the token is what actually keeps `/predict`, `/market-data`, `/stock/{ticker}`,
-`/history` and `/screener` closed. Without it those endpoints return **503**
-rather than serving unauthenticated traffic.
+the token is what actually keeps `/predict`, `/market-data`, `/history` and
+`/screener` closed. Without it those endpoints return **503** rather than
+serving unauthenticated traffic.
 
 `/` and `/health` stay open, so the platform's health check works unmodified.
+FastAPI's `/docs`, `/redoc` and `/openapi.json` are also open; they expose the
+API schema, which is already public in this repository.
 
 Optional: `ML_MODEL_DIR` (defaults to `artifacts/generated`).
 
@@ -231,19 +241,19 @@ Verify these web routes return actual data, using the production site URL:
 ```
 
 The first response must contain a NIFTY 50 quote; the second must contain a
-nonempty `candles` array. HTTP 200 alone does not prove either: quote-provider
-failures can currently produce an empty successful response. An HTTP 200 from
-the backend's `/health` endpoint also does not exercise these authenticated
-provider calls. Do not post the shared token while collecting diagnostics.
+nonempty `candles` array. HTTP 200 alone does not prove the first. Twelve Data
+errors are ignored, and the ML service drops symbols that yfinance cannot fetch.
+If the ML service answers but no provider returns the symbol, the quote request
+returns 200 with an empty `data` array, cached for 60 seconds. A history request
+in the same situation returns an error status instead of empty candles. An HTTP 200 from the backend's
+`/health` endpoint does not exercise these authenticated provider calls. Do not
+post the shared token while collecting diagnostics.
 
 Optional provider keys (each missing one degrades a single feature rather than
 breaking the app): `ALPHA_VANTAGE_API_KEY`, `FINNHUB_API_KEY`, `NEWS_API_KEY`,
 `TWELVE_DATA_API_KEY`, and
 `UPSTASH_REDIS_URL` / `UPSTASH_REDIS_TOKEN` for rate limiting shared across
 serverless instances rather than per warm instance.
-
-`HUGGING_FACE_API_KEY` remains in the template but the current news route uses
-local keyword sentiment; no active application code consumes that key.
 
 The two schedules in `vercel.json` call `/api/cron/alerts` after market close.
 They require migration 012 and `CRON_SECRET`. Check the hosting plan's cron

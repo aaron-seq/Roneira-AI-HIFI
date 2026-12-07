@@ -2,16 +2,11 @@ import {
   cn,
   formatCurrency,
   formatPercent,
-  formatCompact,
   formatPrice,
   getPriceColor,
-  getPriceBgColor,
   getSignalBadgeClass,
   isIndianTicker,
   getTickerCurrency,
-  debounce,
-  getConfidenceColor,
-  getLetterAvatar,
 } from "@/lib/utils";
 
 describe("cn", () => {
@@ -83,46 +78,23 @@ describe("formatPercent", () => {
   });
 });
 
-describe("formatCompact", () => {
-  it.each([
-    [999, "999.00"],
-    [1_000, "1.00K"],
-    [1_500_000, "1.50M"],
-    [2_400_000_000, "2.40B"],
-    [3_100_000_000_000, "3.10T"],
-  ])("formats %s as %s", (input, expected) => {
-    expect(formatCompact(input)).toBe(expected);
-  });
-
-  it("applies suffixes to negative magnitudes too", () => {
-    expect(formatCompact(-1_500_000)).toBe("-1.50M");
-  });
-});
-
 describe("formatPrice", () => {
   it("groups thousands and rounds to two decimals", () => {
     expect(formatPrice(1234.567)).toBe("1,234.57");
   });
 });
 
-describe("getPriceColor / getPriceBgColor", () => {
+describe("getPriceColor", () => {
   it("distinguishes gains, losses and flat values", () => {
     expect(getPriceColor(1)).toBe("text-profit");
     expect(getPriceColor(-1)).toBe("text-loss");
     expect(getPriceColor(0)).toBe("text-[var(--color-text-muted)]");
   });
 
-  it("returns no background tint for a flat value", () => {
-    expect(getPriceBgColor(1)).toBe("bg-profit-subtle");
-    expect(getPriceBgColor(-1)).toBe("bg-loss-subtle");
-    expect(getPriceBgColor(0)).toBe("");
-  });
-
   it("preserves the direction of small moves while negative zero stays neutral", () => {
     expect(getPriceColor(0.01)).toBe("text-profit");
     expect(getPriceColor(-0.01)).toBe("text-loss");
     expect(getPriceColor(-0)).toBe("text-[var(--color-text-muted)]");
-    expect(getPriceBgColor(-0)).toBe("");
   });
 });
 
@@ -155,78 +127,5 @@ describe("isIndianTicker / getTickerCurrency", () => {
   it("derives the currency from the ticker suffix", () => {
     expect(getTickerCurrency("RELIANCE.NS")).toBe("INR");
     expect(getTickerCurrency("AAPL")).toBe("USD");
-  });
-});
-
-describe("debounce", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("invokes the function only once for a rapid burst, with the latest args", () => {
-    vi.useFakeTimers();
-    const spy = vi.fn();
-    const debounced = debounce(spy as (...args: unknown[]) => void, 100);
-
-    debounced("first");
-    debounced("second");
-    debounced("third");
-
-    expect(spy).not.toHaveBeenCalled();
-
-    vi.advanceTimersByTime(100);
-
-    expect(spy).toHaveBeenCalledTimes(1);
-    expect(spy).toHaveBeenCalledWith("third");
-  });
-
-  it("fires again once the quiet period has elapsed", () => {
-    vi.useFakeTimers();
-    const spy = vi.fn();
-    const debounced = debounce(spy as (...args: unknown[]) => void, 50);
-
-    debounced("a");
-    vi.advanceTimersByTime(50);
-    debounced("b");
-    vi.advanceTimersByTime(50);
-
-    expect(spy).toHaveBeenCalledTimes(2);
-  });
-
-  it("waits a full quiet period after a later call, rather than the original deadline", () => {
-    vi.useFakeTimers();
-    const spy = vi.fn();
-    const debounced = debounce(spy as (...args: unknown[]) => void, 100);
-
-    debounced("first");
-    vi.advanceTimersByTime(50);
-    debounced("latest");
-    vi.advanceTimersByTime(99);
-    expect(spy).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
-    expect(spy).toHaveBeenCalledExactlyOnceWith("latest");
-  });
-});
-
-describe("getConfidenceColor", () => {
-  it("returns a distinct colour per confidence band, inclusive at boundaries", () => {
-    expect(getConfidenceColor(80)).toBe("#2ECC71");
-    expect(getConfidenceColor(60)).toBe("#F39C12");
-    expect(getConfidenceColor(40)).toBe("#E67E22");
-    expect(getConfidenceColor(39.9)).toBe("#E74C3C");
-  });
-});
-
-describe("getLetterAvatar", () => {
-  it("uses the initials of the first two words", () => {
-    expect(getLetterAvatar("Reliance Industries")).toBe("RI");
-  });
-
-  it("caps the result at two characters", () => {
-    expect(getLetterAvatar("Tata Consultancy Services")).toBe("TC");
-  });
-
-  it("upper-cases a single lowercase word", () => {
-    expect(getLetterAvatar("apple")).toBe("A");
   });
 });

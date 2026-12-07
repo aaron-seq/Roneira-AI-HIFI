@@ -1,10 +1,8 @@
 # Model contracts and analysis design review
 
 Prepared against `69ffd6696dfee6fc4cd51e4152ea5dba22c2b290`; verification completed
-on 2026-10-13. The engineering brief requires investigation, a review before
-implementation, financial-invariant tests and evidence before performance claims.
-The pre-implementation review is preserved in the execution workspace at
-`/workspace/.setup/ml-design-review/engineering-review.md`.
+on 2026-10-13. Historical record; current model contracts are in the
+[model guide](../ml/MODELS.md).
 
 ## Findings and decision
 
@@ -68,19 +66,6 @@ input rather than a live quote. Fallback states show a neutral reference and sup
 forecast charts/signals. Older responses disclose missing provenance. Native controls,
 semantic theme colors and responsive labels support keyboard/mobile use.
 
-## Changed files and purpose
-
-| Area | Files | Purpose |
-|---|---|---|
-| Training contracts | `gradient_boost.py`, `artifacts.py`, `lstm.py`, `gan.py` | Causal windows, exact purging, strict bundle compatibility and no-change fallback; remove dormant unvalidated neural pipeline |
-| Serving | `main.py`, `horizons.py`, `random_forest.py`, `ensemble.py` | Shared bounded history, input/session provenance, fresh-origin guard, compatible blend and safe exclusions |
-| Maintenance | `train_models.py`, four bundled model/metadata files | Retrain nine-ticker, ten-year, 30-session artifacts; record dataset hashes and actual validation dates |
-| Evaluation | `backtest.py`, validation report/JSON | Coverage-aware fixed-origin diagnostics and resolved-label weighting |
-| Web boundary | prediction route, request validation, shared prediction types | Authenticate before inference, preserve provenance and keep fallback out of forecast history |
-| Interface | prediction page, `AnalysisMethod`, `ModelSpread` | Descriptive selection, readable provenance/fallback and included/excluded comparison |
-| Tests | training/model/backtest/API/provenance/page tests | Financial and operational invariants, auth isolation, compatibility and UI states |
-| Tooling/docs | Vitest config, README, architecture, contributing, deployment, model guide | Remove deprecated config syntax and document verified behavior/reproduction/rollback |
-
 ## Validation and limits
 
 - 233 web tests and 201 ML tests passed; lint, type checking and production build passed.
@@ -122,8 +107,10 @@ These screenshots use synthetic component fixtures, not live holdings or forecas
 
 Use the documented Python virtual environment, then `npm run lint`,
 `npm run type-check`, `npm run test:web`, `npm run build`, and
-`cd ml && python -m pytest tests -q`. Explicit retraining:
-`python train_models.py --models all --backend gradient-boost --period 10y --horizon 30`.
+`cd ml && python -m pytest tests -q`. The shipped bundle was retrained into
+`artifacts/generated` with
+`python train_models.py --models all --backend gradient-boost --period 10y --horizon 30`;
+the [model guide](../ml/MODELS.md) shows how to train into a candidate directory instead.
 Do not retrain as an environment-startup side effect.
 
 Ship code, UI, model files and metadata together. Reverting the complete change restores
