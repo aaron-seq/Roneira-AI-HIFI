@@ -14,6 +14,8 @@ The initial software is free and open source under [MIT](../../LICENSE). There i
 | [Analyst research PRD](analyst-research-prd.md) | Honest model methods, reproducible training, evaluation and prospective outcomes |
 | [Market-data PRD](market-data-prd.md) | A governed data project covering rights, provenance, quality and reproducibility |
 | [Open-source and hosting PRD](open-source-hosting-prd.md) | Contribution, free initial access and evidence required before considering paid hosting |
+| [Project status](PROJECT-STATUS.md) | Where to resume: open pull requests, merge order, current decisions, risks and owner actions |
+| [Threat model](../security/THREAT-MODEL.md) | Assets, trust boundaries, controls and known security gaps |
 | [Delivery plan](delivery-plan.md) | Priorities, dependencies, metrics and risks (historical record) |
 | [Decision records](../adr/README.md) | Implemented versus proposed contracts and choices requiring explicit human review |
 | [Complete delivery audit](delivery-audit-2026-10-21.md) | Historical dispositions of closed issues and unresolved review threads |
@@ -37,4 +39,4 @@ There are no delivery-date promises in this plan. Work advances through the gate
 
 ## Pick up work
 
-Current work is tracked in [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5) and [Project #16](https://github.com/users/aaron-seq/projects/16). The earlier backlog, including #189 and decision review #198, was archived as **not planned** on 2026-10-27; closure does not implement requirements or accept Proposed ADRs. These PRDs are dated 2026-10-20, and their backlog issue numbers are historical. Confirm a focused scope before resuming an archived task. The [data project](../../data/README.md) supplies validation commands and synthetic fixtures.
+Start with the [project status](PROJECT-STATUS.md). Current work is tracked in [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5) and [Project #16](https://github.com/users/aaron-seq/projects/16). The earlier backlog, including #189 and decision review #198, was archived as **not planned** on 2026-10-27; closure does not implement requirements or accept Proposed ADRs. These PRDs are dated 2026-10-20, and their backlog issue numbers are historical. Confirm a focused scope before resuming an archived task. The [data project](../../data/README.md) supplies validation commands and synthetic fixtures.

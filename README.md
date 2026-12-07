@@ -34,7 +34,7 @@ There are six methods: Random Forest, two sequence-artifact slots named `LSTM` a
 
 Quotes, news, raw histories and derived artifacts have their own rights, separate from the MIT license. An API key or free access does not grant display, redistribution or commercial permission. The [market-data PRD](docs/product/market-data-prd.md) lists provider terms. The [hosting PRD](docs/product/open-source-hosting-prd.md) sets the gates for any paid hosting. The [data project](data/README.md) holds dataset metadata, synthetic fixtures and validators; raw provider data stays in ignored local caches.
 
-Current work is tracked in [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5) and [Project #16](https://github.com/users/aaron-seq/projects/16). The [PRDs](docs/product/README.md) and [ADRs](docs/adr/README.md) record requirements and decisions. Issue #189, milestones M1–M4 and the [dated delivery audit](docs/product/delivery-audit-2026-10-21.md) are historical records.
+Current work is tracked in [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5) and [Project #16](https://github.com/users/aaron-seq/projects/16). The [PRDs](docs/product/README.md) and [ADRs](docs/adr/README.md) record requirements and decisions. The [project status](docs/product/PROJECT-STATUS.md) is where to resume work, and the [threat model](docs/security/THREAT-MODEL.md) covers trust boundaries and known security gaps. Issue #189, milestones M1–M4 and the [dated delivery audit](docs/product/delivery-audit-2026-10-21.md) are historical records.
 
 ## Architecture & technology stack
 
