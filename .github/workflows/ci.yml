@@ -155,13 +155,20 @@ jobs:
       security-events: write
       actions: read
       contents: read
+    env:
+      # Trivy skips npm devDependencies by default; lint and build tooling still runs in
+      # the web job and on Vercel. Python: only exact `==` pins in ml/requirements.txt are checked,
+      # and transitive packages are not resolved.
+      TRIVY_INCLUDE_DEV_DEPS: "true"
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@master
+      # Pinned to the commit behind the signed v0.36.0 tag (2026-04-22), which postdates
+      # the March 2026 tag-hijack incident (GHSA-69fq-xp46-6x23). Re-check before bumping.
+      - name: Run Trivy vulnerability scanner (report)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: "fs"
           scan-ref: "."
@@ -174,11 +181,23 @@ jobs:
         with:
           sarif_file: "trivy-results.sarif"
 
+      - name: Fail on fixable high or critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          scanners: "vuln"
+          format: "table"
+          severity: "CRITICAL,HIGH"
+          ignore-unfixed: true
+          exit-code: "1"
+          skip-setup-trivy: true
+
   # Confirm the files required to deploy the canonical surfaces are present
   deployment-check:
     name: Deployment file checks
     runs-on: ubuntu-latest
-    needs: [web, ml, data, database, auth-deletion]
+    needs: [web, ml, data, database, auth-deletion, security]
     if: github.ref == 'refs/heads/main'
 
     steps:

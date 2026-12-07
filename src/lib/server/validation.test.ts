@@ -57,10 +57,10 @@ describe("predictRequestSchema", () => {
 describe("auditEventSchema", () => {
   it("accepts a valid event", () => {
     const parsed = auditEventSchema.parse({
-      action_type: "LOGIN",
+      action_type: "LOGOUT",
       entity_type: "auth",
     });
-    expect(parsed.action_type).toBe("LOGIN");
+    expect(parsed.action_type).toBe("LOGOUT");
   });
 
   it("rejects action/entity values the DB CHECK would refuse", () => {
@@ -69,23 +69,32 @@ describe("auditEventSchema", () => {
         .success
     ).toBe(false);
     expect(
-      auditEventSchema.safeParse({ action_type: "LOGIN", entity_type: "nonsense" })
+      auditEventSchema.safeParse({ action_type: "LOGOUT", entity_type: "nonsense" })
         .success
     ).toBe(false);
   });
 
   it("rejects a non-UUID entity_id instead of letting Postgres 500", () => {
     const result = auditEventSchema.safeParse({
-      action_type: "LOGIN",
+      action_type: "LOGOUT",
       entity_type: "auth",
       entity_id: "not-a-uuid",
     });
     expect(result.success).toBe(false);
   });
 
+  it("accepts any hex 8-4-4-4-12 id the Postgres uuid column accepts", () => {
+    const result = auditEventSchema.safeParse({
+      action_type: "LOGOUT",
+      entity_type: "auth",
+      entity_id: "00000000-0000-0000-0000-000000000001",
+    });
+    expect(result.success).toBe(true);
+  });
+
   it("caps payload size so audit_log cannot be flooded", () => {
     const result = auditEventSchema.safeParse({
-      action_type: "LOGIN",
+      action_type: "LOGOUT",
       entity_type: "auth",
       new_values: { blob: "A".repeat(20_000) },
     });
@@ -126,5 +135,16 @@ describe("formatIssues", () => {
     if (!result.success) {
       expect(formatIssues(result.error)).toContain("timeframe");
     }
+  });
+
+  it("keeps the exact 400 text for messages this module owns", () => {
+    const ticker = predictRequestSchema.safeParse({ ticker: "AAPL/X", timeframe: "1month" });
+    const audit = auditEventSchema.safeParse({
+      action_type: "LOGOUT",
+      entity_type: "auth",
+      new_values: { blob: "A".repeat(20_000) },
+    });
+    expect(ticker.success || formatIssues(ticker.error)).toBe("ticker: invalid ticker symbol");
+    expect(audit.success || formatIssues(audit.error)).toBe("new_values: payload exceeds 16384 bytes");
   });
 });
