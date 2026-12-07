@@ -53,6 +53,14 @@ describe("screener backend boundary", () => {
     expect(inspect(log.mock.calls)).not.toContain("private-upstream-detail");
   });
 
+  it.each([404, 422])("treats ML %i at the screener as an outage, not a symbol error", async (status) => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ detail: "Not Found" }, { status })));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const response = await GET(request());
+    expect(response.status).toBe(502);
+    expect((await response.json()).code).toBe("ML_SERVICE_UNAVAILABLE");
+  });
+
   it("retains the rate gate before ML validation", async () => {
     gate.allowed = false;
     vi.stubEnv("ML_BACKEND_URL", "");

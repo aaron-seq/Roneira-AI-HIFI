@@ -102,6 +102,7 @@ export function useWatchlist() {
     }) => {
       const { supabase, accountId } = await accountClient(userId);
 
+      // ADD_WATCHLIST is written by the log_watchlist_changes trigger (#224).
       const { error } = await supabase.from("watchlist").insert({
         user_id: accountId,
         ticker: payload.symbol,
@@ -113,12 +114,6 @@ export function useWatchlist() {
       if (error) {
         throw error;
       }
-
-      await logAccountEvent(supabase, accountId, {
-        actionType: "ADD_WATCHLIST",
-        entityType: "watchlist",
-        newValues: { ticker: payload.symbol, exchange: payload.exchange },
-      }).catch(() => undefined);
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["watchlist"] });
@@ -129,19 +124,12 @@ export function useWatchlist() {
     mutationKey: ["watchlist", "remove", userId],
     retry: false,
     mutationFn: async (id: string) => {
-      const existingRow = rows.find((row) => row.id === id);
       const { supabase, accountId } = await accountClient(userId);
+      // REMOVE_WATCHLIST is written by the log_watchlist_changes trigger (#224).
       const { error } = await supabase.from("watchlist").delete().eq("id", id).eq("user_id", accountId);
       if (error) {
         throw error;
       }
-
-      await logAccountEvent(supabase, accountId, {
-        actionType: "REMOVE_WATCHLIST",
-        entityType: "watchlist",
-        entityId: id,
-        oldValues: { ticker: existingRow?.ticker ?? null },
-      }).catch(() => undefined);
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["watchlist"] });

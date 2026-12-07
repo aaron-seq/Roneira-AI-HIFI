@@ -238,12 +238,16 @@ describe("private account query isolation", () => {
 
   it("skips account-specific audit logging after a successful write outlives the account", async () => {
     seedAlice();
+    // PRICE_ALERT is the only client-posted audit event left (#224); hold its update.
     let resolveWrite!: (value: { error: null }) => void;
-    mock.insert.mockImplementationOnce(() => new Promise((resolve) => { resolveWrite = resolve; }));
-    const { result } = renderHook(usePortfolio, { wrapper });
+    const write = new Promise<{ error: null }>((resolve) => { resolveWrite = resolve; });
+    const pendingUpdate: Record<string, unknown> = {};
+    Object.assign(pendingUpdate, { update: () => pendingUpdate, eq: () => pendingUpdate, then: write.then.bind(write) });
+    mock.from.mockImplementationOnce(() => pendingUpdate);
+    const { result } = renderHook(useWatchlist, { wrapper });
     let outcome!: Promise<unknown>;
-    act(() => { outcome = result.current.upsertMutation.mutateAsync(createHolding); });
-    await waitFor(() => expect(mock.insert).toHaveBeenCalledOnce());
+    act(() => { outcome = result.current.alertMutation.mutateAsync({ id: "alice", alertPrice: 12 }); });
+    await waitFor(() => expect(mock.from).toHaveBeenCalledOnce());
     act(() => useAppStore.getState().setUser(account("bob")));
     await act(async () => { resolveWrite({ error: null }); await outcome; });
     expect(mock.audit).not.toHaveBeenCalled();

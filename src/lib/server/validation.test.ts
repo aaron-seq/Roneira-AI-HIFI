@@ -74,6 +74,18 @@ describe("auditEventSchema", () => {
     ).toBe(false);
   });
 
+  it("rejects holding and watchlist events that only the database triggers write", () => {
+    for (const action_type of ["ADD_STOCK", "EDIT_HOLDING", "DELETE_HOLDING", "ADD_WATCHLIST", "REMOVE_WATCHLIST"]) {
+      expect(auditEventSchema.safeParse({ action_type, entity_type: "portfolio" }).success).toBe(false);
+    }
+  });
+
+  it("rejects sign-in, sign-up and prediction events that only the server writes", () => {
+    for (const [action_type, entity_type] of [["LOGIN", "auth"], ["SIGNUP", "auth"], ["RUN_PREDICTION", "prediction"]]) {
+      expect(auditEventSchema.safeParse({ action_type, entity_type }).success).toBe(false);
+    }
+  });
+
   it("rejects a non-UUID entity_id instead of letting Postgres 500", () => {
     const result = auditEventSchema.safeParse({
       action_type: "LOGOUT",
@@ -103,9 +115,9 @@ describe("auditEventSchema", () => {
 
   it("allows a normal-sized payload through", () => {
     const result = auditEventSchema.safeParse({
-      action_type: "RUN_PREDICTION",
-      entity_type: "prediction",
-      new_values: { ticker: "AAPL", confidence: 49.4 },
+      action_type: "PRICE_ALERT",
+      entity_type: "watchlist",
+      new_values: { ticker: "AAPL", alert_price: 210.5 },
     });
     expect(result.success).toBe(true);
   });

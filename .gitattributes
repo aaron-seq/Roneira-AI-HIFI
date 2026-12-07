@@ -1,0 +1,4 @@
+# data/registry.json records SHA-256 hashes of files under these paths, so they
+# must check out with their committed LF bytes on every platform (#226).
+data/** text eol=lf
+ml/research/** text eol=lf

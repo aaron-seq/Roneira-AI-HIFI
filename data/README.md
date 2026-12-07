@@ -44,6 +44,16 @@ fails as unavailable; that does not stop synthetic/public metadata checks.
 Metadata-only validation verifies published contracts and evidence references; it
 cannot verify raw bytes that are absent from the checkout.
 
+`.gitattributes` checks out `data/` and `ml/research/` with LF line endings, so the
+recorded hashes match on every platform. A Windows clone made before that file
+existed keeps its CRLF copies and reports "Research config reference/hash drift."
+Refresh those files once, with no local edits in them:
+
+```bash
+git rm -r --cached -q data ml/research
+git checkout HEAD -- data ml/research
+```
+
 A fresh Yahoo download of the same dates can contain revised adjustments and
 different hashes. Do not edit recorded hashes merely to make a check pass.
 Create a new reviewed dataset/version and research report when inputs change.

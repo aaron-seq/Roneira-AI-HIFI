@@ -348,7 +348,7 @@
       },
       "lineage": {
         "generator": "data/generate_synthetic.py",
-        "generator_sha256": "8ce3f5831a7df7fe5e46b81add42f3966ef2c953dea057e8a1aa8e2aaf679828",
+        "generator_sha256": "dd8209f4a40401b5db0d530102792376af2fbf22cc09430cce2c27809bce9914",
         "manifest": "data/synthetic/manifest.json",
         "manifest_sha256": "86d65c321e83aff08b6a6cafd0fe3455de502790e2816692cd31bc970fe01472"
       }
@@ -371,7 +371,7 @@
       },
       "lineage": {
         "generator": "data/generate_synthetic.py",
-        "generator_sha256": "8ce3f5831a7df7fe5e46b81add42f3966ef2c953dea057e8a1aa8e2aaf679828",
+        "generator_sha256": "dd8209f4a40401b5db0d530102792376af2fbf22cc09430cce2c27809bce9914",
         "manifest": "data/synthetic/manifest.json",
         "manifest_sha256": "86d65c321e83aff08b6a6cafd0fe3455de502790e2816692cd31bc970fe01472"
       }
