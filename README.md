@@ -140,4 +140,4 @@ New here? Pick a [good first issue](https://github.com/aaron-seq/Roneira-AI-HIFI
 
 **Security:** the [threat model](docs/security/THREAT-MODEL.md) lists known gaps. Do not report a vulnerability in a public issue; ask the repository owner for a private route.
 
-More detail: [deployment](DEPLOYMENT.md), [how market and portfolio insights are calculated](docs/data-stories-2026-10-13.md), [reliability review](docs/reviews/2026-10-20-reliability.md).
+More detail: [deployment](DEPLOYMENT.md), [how market and portfolio insights are calculated](docs/data-stories.md).

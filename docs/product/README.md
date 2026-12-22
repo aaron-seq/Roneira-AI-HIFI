@@ -14,13 +14,12 @@ The initial software is free and open source under [MIT](../../LICENSE). There i
 | [Analyst research PRD](analyst-research-prd.md) | Honest model methods, reproducible training, evaluation and prospective outcomes |
 | [Market-data PRD](market-data-prd.md) | A governed data project covering rights, provenance, quality and reproducibility |
 | [Open-source and hosting PRD](open-source-hosting-prd.md) | Contribution, free initial access and evidence required before considering paid hosting |
-| [Project status](PROJECT-STATUS.md) | Where to resume: open pull requests, merge order, current decisions, risks and owner actions |
+| [Project status](PROJECT-STATUS.md) | Roadmap, open pull requests, current decisions, risks and owner actions |
 | [Threat model](../security/THREAT-MODEL.md) | Assets, trust boundaries, controls and known security gaps |
-| [Delivery plan](delivery-plan.md) | Priorities, dependencies, metrics and risks (historical record) |
+| [Delivery plan](delivery-plan.md) | Definitions of the measures, and the risk register |
 | [Decision records](../adr/README.md) | Implemented versus proposed contracts and choices requiring explicit human review |
-| [Complete delivery audit](delivery-audit-2026-10-21.md) | Historical dispositions of closed issues and unresolved review threads |
 
-The repository [README](../../README.md) is the setup and capability entry point. [Model behavior](../../ml/MODELS.md), [real-market research](../../ml/research/README.md), [architecture](../../ARCHITECTURE.md) and [data-story calculations](../data-stories-2026-10-13.md) carry technical detail.
+The repository [README](../../README.md) is the setup and capability entry point. [Model behavior](../../ml/MODELS.md), [real-market research](../../ml/research/README.md), [architecture](../../ARCHITECTURE.md) and [data-story calculations](../data-stories.md) carry technical detail.
 
 ## Current position
 
@@ -35,7 +34,7 @@ Implemented capabilities and limits are listed in the [README](../../README.md#w
 - Publish reproducible code and permitted aggregate research; keep private data and restricted downloads out of contributions.
 - Let evidence decide model promotion. A training run, green test suite or attractive score alone does not establish forecasting quality.
 
-There are no delivery-date promises in this plan. Work advances through the gates in the delivery plan, and issue status remains the execution source of truth.
+There are no delivery-date promises in this plan. Work advances through the [roadmap](PROJECT-STATUS.md#roadmap), and issue status remains the execution source of truth.
 
 ## Pick up work
 

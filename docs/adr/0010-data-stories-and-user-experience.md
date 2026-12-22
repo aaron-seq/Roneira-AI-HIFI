@@ -30,7 +30,7 @@ Pilot recruitment/consent, comprehension criteria, minimal telemetry and retenti
 
 ## Sources
 
-- [docs/data-stories-2026-10-13.md](../../docs/data-stories-2026-10-13.md)
+- [docs/data-stories.md](../data-stories.md)
 - [src/lib/insights/stories.ts](../../src/lib/insights/stories.ts)
 - [docs/product/portfolio-prd.md](../../docs/product/portfolio-prd.md)
 
