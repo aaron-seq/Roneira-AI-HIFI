@@ -104,6 +104,7 @@ export default function PortfolioPage() {
   const insights = buildPortfolioStories({ summary, quotes: portfolio.quotes ?? [] });
   const exclusionLabels = {
     "no-quote": "no usable quote",
+    "quote-currency-mismatch": "its price is in another currency; check the ticker and exchange",
     "no-fx-rate": "no usable USD/INR rate",
     "invalid-holding": "invalid holding quantity or cost",
     "invalid-value": "invalid calculated value",

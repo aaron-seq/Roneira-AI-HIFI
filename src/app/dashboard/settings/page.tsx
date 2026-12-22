@@ -192,7 +192,11 @@ function SettingsForm({ user }: { user: UserProfile }) {
     }).catch(() => undefined);
 
     const supabase = createClient();
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setStatus({ tone: "error", message: "Could not sign out. Please try again." });
+      return;
+    }
     setUser(null);
     router.push("/login");
     router.refresh();

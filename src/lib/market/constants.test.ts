@@ -31,6 +31,10 @@ describe("market symbol helpers", () => {
     expect(inferAssetType("RELIANCE.NS")).toBe("equity");
   });
 
+  it.each(["SCHF", "EURN"])("does not read a currency code inside the US ticker %s", (symbol) => {
+    expect(inferCurrency(symbol)).toBe("USD");
+  });
+
   it("returns launch peer sets for live comparison tables", () => {
     const usPeers = getPeerConfigs("AAPL");
     const indiaPeers = getPeerConfigs("RELIANCE.NS");

@@ -148,11 +148,12 @@ export function buildPortfolioStories({ summary, quotes }: {
   if (foreign) relevant.add("USDINR=X");
   const observed = Array.from(uniqueQuotes(quotes).values()).filter((quote) => relevant.has(quote.symbol));
   const noQuote = summary.excluded.filter((row) => row.reason === "no-quote").length;
+  const mismatched = summary.excluded.filter((row) => row.reason === "quote-currency-mismatch").length;
   const noFx = summary.excluded.filter((row) => row.reason === "no-fx-rate").length;
   const invalidHolding = summary.excluded.filter((row) => row.reason === "invalid-holding").length;
   const invalidValue = summary.excluded.filter((row) => row.reason === "invalid-value").length;
   const methodology = [
-    "Coverage counts holdings, not the percentage of total portfolio value. Missing quotes, unavailable currency conversions, invalid holding inputs, and values that cannot be represented safely are excluded from aggregate valuation, profit or loss, and allocation weights.",
+    "Coverage counts holdings, not the percentage of total portfolio value. Missing quotes, quotes in the wrong currency, unavailable currency conversions, invalid holding inputs, and values that cannot be represented safely are excluded from aggregate valuation, profit or loss, and allocation weights.",
     "Unrealized profit or loss is marked value minus recorded cost for included holdings. It excludes fees, taxes, dividends, realized trades, and historical currency gains or losses.",
     "Position and sector weights divide included marked values by the priced, convertible book. Partial coverage does not establish concentration across the whole portfolio; sector labels come from your holdings.",
     "Provider as-of times and exchange session dates are shown separately. Quotes can describe different sessions; refreshing the page does not establish quote freshness.",
@@ -171,7 +172,7 @@ export function buildPortfolioStories({ summary, quotes }: {
   const stories: InsightStory[] = [{
     id: "portfolio-coverage",
     title: "Valuation coverage",
-    body: `${included.length} of ${summary.rows.length} holdings are included in the ${summary.base} valuation. ${noQuote} lack a usable quote; ${noFx} lack a usable currency conversion.${invalidHolding ? ` ${invalidHolding} have invalid holding inputs.` : ""}${invalidValue ? ` ${invalidValue} cannot be valued safely.` : ""}`,
+    body: `${included.length} of ${summary.rows.length} holdings are included in the ${summary.base} valuation. ${noQuote} lack a usable quote; ${noFx} lack a usable currency conversion.${mismatched ? ` ${mismatched} have a price in a different currency from their exchange.` : ""}${invalidHolding ? ` ${invalidHolding} have invalid holding inputs.` : ""}${invalidValue ? ` ${invalidValue} cannot be valued safely.` : ""}`,
   }];
   const totalsKnown = included.length > 0 && Number.isFinite(summary.current) && summary.current > 0
     && Number.isFinite(summary.invested) && summary.invested >= 0 && Number.isFinite(summary.pnl);

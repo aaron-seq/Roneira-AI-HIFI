@@ -48,7 +48,7 @@ export interface PortfolioSummary<H extends HoldingInput = HoldingInput> {
   /** Both day aggregates are usable only when this flag is true. */
   dayChangeAvailable: boolean;
   /** Tickers left out of the totals, and why -- shown, not silently dropped. */
-  excluded: { ticker: string; reason: "no-quote" | "no-fx-rate" | "invalid-holding" | "invalid-value" }[];
+  excluded: { ticker: string; reason: "no-quote" | "quote-currency-mismatch" | "no-fx-rate" | "invalid-holding" | "invalid-value" }[];
   sectors: { sector: string; value: number; weight: number }[];
   largestPosition: { ticker: string; weight: number } | null;
 }
@@ -64,7 +64,7 @@ export interface PortfolioSummary<H extends HoldingInput = HoldingInput> {
  */
 export function summarisePortfolio<H extends HoldingInput>(
   holdings: H[],
-  quotes: Map<string, Pick<MarketQuote, "price" | "change"> & Partial<Pick<MarketQuote, "changeAvailable">>>,
+  quotes: Map<string, Pick<MarketQuote, "price" | "change" | "currency"> & Partial<Pick<MarketQuote, "changeAvailable">>>,
   usdInr: number | null,
   base: Currency
 ): PortfolioSummary<H> {
@@ -90,7 +90,11 @@ export function summarisePortfolio<H extends HoldingInput>(
 
   const rows: SummaryRow<H>[] = holdings.map((holding) => {
     const currency = currencyOf(holding.exchange);
-    const quote = quotes.get(holding.ticker);
+    const quoted = quotes.get(holding.ticker);
+    // A ticker saved under the wrong exchange (TCS.NS as NASDAQ) is priced in
+    // another currency. Leave it out: counting rupees as dollars is off by ~90x.
+    const mismatched = quoted !== undefined && quoted.currency !== currency;
+    const quote = mismatched ? undefined : quoted;
     const price = quote && Number.isFinite(quote.price) && quote.price > 0 ? quote.price : null;
     const row: SummaryRow<H> = {
       holding, currency, investedValue: null, price, currentValue: null,
@@ -110,7 +114,7 @@ export function summarisePortfolio<H extends HoldingInput>(
     row.investedValue = investedValue;
 
     if (price === null) {
-      excluded.push({ ticker: holding.ticker, reason: "no-quote" });
+      excluded.push({ ticker: holding.ticker, reason: mismatched ? "quote-currency-mismatch" : "no-quote" });
       return row;
     }
 
