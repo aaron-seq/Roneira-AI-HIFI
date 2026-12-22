@@ -34,7 +34,7 @@ describe("authentication cache and async profile isolation", () => {
     mock.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: mock.unsubscribe } } });
     mock.getUser.mockResolvedValue({ data: { user: { id: "alice", email: "alice@example.test", user_metadata: {} } } });
   });
-  afterEach(() => { cleanup(); client.clear(); useAppStore.setState({ user: null, retryProfile: null }); vi.unstubAllGlobals(); });
+  afterEach(() => { cleanup(); client.clear(); useAppStore.setState(useAppStore.getInitialState()); vi.unstubAllGlobals(); });
 
   it.each([
     { name: "overview", useHook: useMarketOverviewData },
@@ -204,5 +204,21 @@ describe("authentication cache and async profile isolation", () => {
     await act(async () => {});
     expect(useAppStore.getState().user).toBeNull();
     expect(useAppStore.getState().retryProfile !== null).toBe(failed);
+    expect(useAppStore.getState().profilePending).toBe(false);
+  });
+
+  it("is pending again when someone signs in after the page loaded signed out", async () => {
+    useAppStore.getState().setUser(null);
+    expect(useAppStore.getState().profilePending).toBe(true);
+    mock.getUser.mockResolvedValue({ data: { user: null }, error: new AuthSessionMissingError() });
+    render(<QueryClientProvider client={client}><AuthSync /></QueryClientProvider>);
+    await waitFor(() => expect(useAppStore.getState().profilePending).toBe(false));
+
+    mock.getUser.mockResolvedValue({ data: { user: { id: "alice", email: "alice@example.test", user_metadata: {} } } });
+    mock.maybeSingle.mockResolvedValue({ data: account("alice"), error: null });
+    act(() => { mock.onAuthStateChange.mock.calls[0][0]("SIGNED_IN", { user: { id: "alice" } }); });
+    expect(useAppStore.getState().profilePending).toBe(true);
+    await waitFor(() => expect(useAppStore.getState().user?.id).toBe("alice"));
+    expect(useAppStore.getState().profilePending).toBe(false);
   });
 });

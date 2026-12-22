@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { AuthSync } from "@/components/auth/AuthSync";
 import { useAppStore } from "@/lib/stores/app-store";
 import DashboardLayout from "./layout";
+import PortfolioPage from "./portfolio/page";
 import SettingsPage from "./settings/page";
 
 const mock = vi.hoisted(() => ({ pathname: "", maybeSingle: vi.fn(), update: vi.fn() }));
@@ -35,12 +36,53 @@ function open(pathname: string, page: ReactNode) {
   render(<QueryClientProvider client={new QueryClient()}><AuthSync /><DashboardLayout>{page}</DashboardLayout></QueryClientProvider>);
 }
 
+afterEach(() => { cleanup(); useAppStore.setState(useAppStore.getInitialState()); });
+
+describe("dashboard while the first profile request is running", () => {
+  let finish: (value: unknown) => void;
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mock.maybeSingle.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+  });
+  const pending = async (pathname: string, page: ReactNode) => {
+    open(pathname, page);
+    await waitFor(() => expect(mock.maybeSingle).toHaveBeenCalled());
+  };
+
+  it("shows Settings as loading instead of asking to sign in again", async () => {
+    await pending("/dashboard/settings", <SettingsPage />);
+    expect(screen.queryByText(/sign in again/)).toBeNull();
+    expect(screen.getByRole("status", { name: "Loading your account" })).toBeTruthy();
+
+    finish({ data: stored, error: null });
+    expect(await screen.findByDisplayValue("stored_name")).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Loading your account" })).toBeNull();
+  });
+
+  it("shows Portfolio as loading instead of empty", async () => {
+    await pending("/dashboard/portfolio", <PortfolioPage />);
+    expect(screen.queryByText(/Add your first holding/)).toBeNull();
+    expect(screen.getByRole("status", { name: "Loading your account" })).toBeTruthy();
+  });
+
+  it.each(["watchlist", "audit-log", "admin"])("holds back %s, which would look empty", async (page) => {
+    await pending(`/dashboard/${page}`, <p>Nothing here yet</p>);
+    expect(screen.queryByText("Nothing here yet")).toBeNull();
+    expect(screen.getByRole("status", { name: "Loading your account" })).toBeTruthy();
+  });
+
+  it("does not hold back market pages", async () => {
+    await pending("/dashboard/market-overview", <p>Market data</p>);
+    expect(screen.getByText("Market data")).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Loading your account" })).toBeNull();
+  });
+});
+
 describe("dashboard after the profile fails to load", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mock.maybeSingle.mockResolvedValue({ data: null, error: { message: "upstream unavailable" } });
   });
-  afterEach(() => { cleanup(); useAppStore.setState({ user: null, retryProfile: null }); });
 
   it("cannot save Settings until a retry loads the stored profile", async () => {
     open("/dashboard/settings", <SettingsPage />);

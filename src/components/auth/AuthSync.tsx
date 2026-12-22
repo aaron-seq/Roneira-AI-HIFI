@@ -149,7 +149,7 @@ export function AuthSync() {
       } catch {
         if (active && requestGeneration === generation) {
           clearIdentity();
-          useAppStore.setState({ retryProfile: hydrateUser });
+          useAppStore.setState({ retryProfile: hydrateUser, profilePending: false });
         }
         return;
       }
@@ -157,7 +157,7 @@ export function AuthSync() {
       // or overwrite a newer account's hydration.
       if (!active || requestGeneration !== generation) return;
       if (useAppStore.getState().user?.id !== profile?.id) clearAuthQueries();
-      useAppStore.setState({ user: profile, retryProfile: null });
+      useAppStore.setState({ user: profile, retryProfile: null, profilePending: false });
       if (profile) {
         setTheme(profile.preferences.theme);
       }
@@ -170,6 +170,8 @@ export function AuthSync() {
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if ((useAppStore.getState().user?.id ?? null) !== (session?.user?.id ?? null)) {
         clearIdentity();
+        // A session here belongs to an account whose profile is not loaded yet.
+        useAppStore.setState({ profilePending: Boolean(session) });
       }
       void hydrateUser();
     });
