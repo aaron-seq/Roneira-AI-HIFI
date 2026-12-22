@@ -15,7 +15,7 @@ export function MarketPulse() {
   const bySymbol = new Map((data?.data ?? []).map((quote) => [quote.symbol, quote]));
   const quotes = PULSE_SYMBOLS.map((symbol) => bySymbol.get(symbol)).filter(Boolean);
 
-  if (isLoading || quotes.length === 0) {
+  if (isLoading) {
     return (
       <div className="space-y-2.5">
         {PULSE_SYMBOLS.slice(0, 4).map((symbol) => (
@@ -25,6 +25,14 @@ export function MarketPulse() {
           </div>
         ))}
       </div>
+    );
+  }
+
+  if (quotes.length === 0) {
+    return (
+      <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
+        Index prices are temporarily unavailable.
+      </p>
     );
   }
 
