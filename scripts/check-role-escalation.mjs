@@ -32,8 +32,10 @@ async function signUp(metadata) {
 }
 
 async function roleOf({ supabase, id }) {
-  const { data } = await supabase.from("users").select("role").eq("id", id).single();
-  return data?.role;
+  const { data, error } = await supabase.from("users").select("role").eq("id", id).single();
+  // An unreadable role proves nothing, so it must not pass as "not admin".
+  if (!data?.role) throw new Error(`could not read role: ${error?.message ?? "empty role"}`);
+  return data.role;
 }
 
 let failed = false;
