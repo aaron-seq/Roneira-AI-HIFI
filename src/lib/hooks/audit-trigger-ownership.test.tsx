@@ -27,7 +27,7 @@ vi.mock("@/lib/hooks/use-live-market", () => ({
   useLiveQuotes: () => ({ data: { data: [] }, isLoading: false }),
 }));
 
-describe("audit rows for holding and watchlist changes (#224)", () => {
+describe("audit rows for holding and watchlist changes (#224, #238)", () => {
   let client: QueryClient;
   beforeEach(() => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -50,11 +50,11 @@ describe("audit rows for holding and watchlist changes (#224)", () => {
       await result.current.watchlist.addMutation.mutateAsync({ symbol: "TCS.NS", exchange: "NSE" });
       await result.current.watchlist.removeMutation.mutateAsync("watch");
       await result.current.watchlist.alertMutation.mutateAsync({ id: "watch", alertPrice: 12 });
+      await result.current.watchlist.alertMutation.mutateAsync({ id: "watch", alertPrice: null });
     });
     const posted = fetch.mock.calls
       .filter(([url]) => url === "/api/audit-log")
       .map(([, init]) => JSON.parse((init as RequestInit).body as string).action_type);
-    // The watchlist trigger does not log updates, so PRICE_ALERT stays client-reported.
-    expect(posted).toEqual(["PRICE_ALERT"]);
+    expect(posted).toEqual([]);
   });
 });

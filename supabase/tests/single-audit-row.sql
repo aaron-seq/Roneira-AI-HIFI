@@ -1,7 +1,7 @@
--- Run as database owner after all migrations on a disposable database (#224).
--- Each holding change and watchlist insert/delete must append exactly one
--- trigger-generated audit row; clients no longer report these events. A watchlist
--- UPDATE appends none. Every fixture is rolled back.
+-- Run as database owner after all migrations on a disposable database (#224, #238).
+-- Each holding change, watchlist insert/delete and alert_price change must append
+-- exactly one trigger-generated audit row; clients no longer report these events.
+-- Any other watchlist UPDATE appends none. Every fixture is rolled back.
 BEGIN;
 
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
@@ -49,10 +49,54 @@ BEGIN
     WHERE entity_id = watched AND user_id = account AND action_type = 'ADD_WATCHLIST') = 1,
     'the watchlist insert row must be ADD_WATCHLIST';
 
-  -- The watchlist audit trigger has no UPDATE case: the client's PRICE_ALERT report is the one row.
-  UPDATE public.watchlist SET alert_price = 12 WHERE id = watched;
+  UPDATE public.watchlist SET notes = 'unrelated' WHERE id = watched;
   ASSERT (SELECT count(*) FROM public.audit_log) = expected,
-    'a watchlist update must not append a trigger row beside the client PRICE_ALERT';
+    'a watchlist update of another column must not append an audit row';
+
+  -- Set an alert with the app's own statement and role: clients cannot insert
+  -- into audit_log (014), so the row also proves the trigger runs as its owner.
+  PERFORM set_config('request.jwt.claim.sub', account::text, true);
+  SET LOCAL ROLE authenticated;
+  UPDATE public.watchlist SET alert_price = 12, alert_triggered_at = NULL WHERE id = watched;
+  RESET ROLE;
+  expected := expected + 1;
+  ASSERT (SELECT count(*) FROM public.audit_log) = expected,
+    'setting an alert must append exactly one audit row';
+  ASSERT (SELECT count(*) FROM public.audit_log
+    WHERE entity_id = watched AND user_id = account AND action_type = 'PRICE_ALERT' AND entity_type = 'watchlist'
+      AND old_values = '{"alert_price": null}' AND new_values = '{"ticker": "TEST.NS", "alert_price": 12}') = 1,
+    'the set row must be PRICE_ALERT with the old level, the ticker and the new level';
+
+  UPDATE public.watchlist SET alert_price = 15 WHERE id = watched;
+  expected := expected + 1;
+  ASSERT (SELECT count(*) FROM public.audit_log) = expected,
+    'changing an alert must append exactly one audit row';
+  ASSERT (SELECT count(*) FROM public.audit_log
+    WHERE entity_id = watched AND user_id = account AND action_type = 'PRICE_ALERT' AND entity_type = 'watchlist'
+      AND old_values = '{"alert_price": 12}' AND new_values = '{"ticker": "TEST.NS", "alert_price": 15}') = 1,
+    'the change row must be PRICE_ALERT with both levels';
+
+  ASSERT public.deliver_price_alert(watched, 15,
+    (SELECT alert_revision FROM public.watchlist WHERE id = watched),
+    (now() AT TIME ZONE 'Asia/Kolkata')::date), 'the armed alert must deliver';
+  ASSERT (SELECT count(*) FROM public.audit_log) = expected,
+    'delivering an alert must not append an audit row';
+
+  UPDATE public.watchlist SET alert_price = 15, alert_triggered_at = NULL WHERE id = watched;
+  ASSERT (SELECT count(*) FROM public.audit_log) = expected,
+    'writing the same alert_price again must not append an audit row';
+
+  UPDATE public.watchlist SET alert_price = NULL, alert_triggered_at = NULL WHERE id = watched;
+  expected := expected + 1;
+  ASSERT (SELECT count(*) FROM public.audit_log) = expected,
+    'clearing an alert must append exactly one audit row';
+  ASSERT (SELECT count(*) FROM public.audit_log
+    WHERE entity_id = watched AND user_id = account AND action_type = 'PRICE_ALERT' AND entity_type = 'watchlist'
+      AND old_values = '{"alert_price": 15}' AND new_values = '{"ticker": "TEST.NS", "alert_price": null}') = 1,
+    'the clear row must be PRICE_ALERT with a null new level';
+
+  ASSERT NOT has_function_privilege('authenticated', 'public.log_watchlist_change()', 'EXECUTE'),
+    'replacing the trigger function must not make it callable by clients';
 
   DELETE FROM public.watchlist WHERE id = watched;
   expected := expected + 1;

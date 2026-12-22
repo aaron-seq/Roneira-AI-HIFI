@@ -38,6 +38,8 @@ Request routing and trust boundaries are described in
      retained personal data or authorize production account deletion. See
      [ADR 0002](docs/adr/0002-audit-retention-on-account-deletion.md) for retained
      data and rollback limits.
+   - Apply 017 before deploying the web app that no longer posts price-alert
+     audit events; without it, that app's alert changes are not audited.
    - Never apply `supabase/seed.sql` or the disposable
      `supabase/tests/bootstrap.sql` to a hosted project.
 3. From Settings → API, copy the project URL, the `anon` key, and the
