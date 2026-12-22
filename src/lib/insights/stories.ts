@@ -172,7 +172,7 @@ export function buildPortfolioStories({ summary, quotes }: {
   const stories: InsightStory[] = [{
     id: "portfolio-coverage",
     title: "Valuation coverage",
-    body: `${included.length} of ${summary.rows.length} holdings are included in the ${summary.base} valuation. ${noQuote} lack a usable quote; ${noFx} lack a usable currency conversion.${mismatched ? ` ${mismatched} have a price in a different currency from their exchange.` : ""}${invalidHolding ? ` ${invalidHolding} have invalid holding inputs.` : ""}${invalidValue ? ` ${invalidValue} cannot be valued safely.` : ""}`,
+    body: `${included.length} of ${summary.rows.length} holdings are included in the ${summary.base} valuation. ${noQuote} lack a usable quote; ${noFx} lack a usable currency conversion.${mismatched ? ` ${mismatched} left out because the price and the exchange use different currencies.` : ""}${invalidHolding ? ` ${invalidHolding} have invalid holding inputs.` : ""}${invalidValue ? ` ${invalidValue} cannot be valued safely.` : ""}`,
   }];
   const totalsKnown = included.length > 0 && Number.isFinite(summary.current) && summary.current > 0
     && Number.isFinite(summary.invested) && summary.invested >= 0 && Number.isFinite(summary.pnl);

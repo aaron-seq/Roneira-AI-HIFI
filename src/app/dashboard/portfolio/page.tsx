@@ -104,7 +104,7 @@ export default function PortfolioPage() {
   const insights = buildPortfolioStories({ summary, quotes: portfolio.quotes ?? [] });
   const exclusionLabels = {
     "no-quote": "no usable quote",
-    "quote-currency-mismatch": "its price is in another currency; check the ticker and exchange",
+    "quote-currency-mismatch": "priced in a different currency from its exchange; check the ticker and exchange",
     "no-fx-rate": "no usable USD/INR rate",
     "invalid-holding": "invalid holding quantity or cost",
     "invalid-value": "invalid calculated value",
@@ -311,7 +311,7 @@ export default function PortfolioPage() {
               <p>
                 Left out of the totals:{" "}
                 {summary.excluded
-                  .map(({ ticker, reason }) => `${ticker.replace(".NS", "")} (${exclusionLabels[reason]})`)
+                  .map(({ ticker, reason }) => `${ticker} (${exclusionLabels[reason]})`)
                   .join(", ")}
                 . Their rows still show what is known.
               </p>

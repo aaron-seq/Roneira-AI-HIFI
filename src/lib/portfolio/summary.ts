@@ -21,7 +21,7 @@ export interface SummaryRow<H extends HoldingInput = HoldingInput> {
   currency: Currency;
   /** null when quantity, cost, or their product cannot be represented safely. */
   investedValue: number | null;
-  /** null when there is no live quote -- never the buy price standing in for one. */
+  /** null without a usable quote in the holding's currency -- never the buy price standing in for one. */
   price: number | null;
   currentValue: number | null;
   pnl: number | null;

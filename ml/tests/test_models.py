@@ -284,7 +284,7 @@ class TestTechnicalAnalysis:
     @pytest.mark.parametrize("week", [-0.2, -0.05, 0.05, 0.2])
     @pytest.mark.parametrize("horizon", [30, 400])
     def test_projection_is_limited(self, ta_analyzer, sample_data, week, horizon):
-        """One week's move, stretched over a year, went below zero or past +100%."""
+        """One week's move, stretched over 400 sessions, went below zero or past +100%."""
         data = sample_data.copy()
         data.iloc[-1, data.columns.get_loc("Close")] = data["Close"].iloc[-6] * (1 + week)
         result = ta_analyzer.analyze(data, horizon_days=horizon)

@@ -153,7 +153,7 @@ describe("portfolio insight calculations", () => {
   it("counts a holding whose price is in another currency", () => {
     const quotes = [quote("TCS.NS", { price: 120 })];
     const summary = summarisePortfolio([holding("TCS.NS", { exchange: "NASDAQ" })], new Map(quotes.map((value) => [value.symbol, value])), 80, "INR");
-    expect(body(buildPortfolioStories({ summary, quotes }), "portfolio-coverage")).toContain("1 have a price in a different currency from their exchange");
+    expect(body(buildPortfolioStories({ summary, quotes }), "portfolio-coverage")).toContain("1 left out because the price and the exchange use different currencies");
   });
 
   it("does not report zero value or profit when no holding can be valued", () => {

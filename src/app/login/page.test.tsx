@@ -8,26 +8,26 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/image", () => ({ default: () => <span aria-hidden="true" /> }));
 vi.mock("@/components/auth/MarketPulse", () => ({ MarketPulse: () => null }));
 
-const assign = vi.fn();
+const replace = vi.fn();
 
 function signIn(response: Response) {
   vi.stubGlobal("fetch", vi.fn(async () => response));
   render(<LoginPage />);
   fireEvent.change(screen.getByPlaceholderText("Enter your username"), { target: { value: "demo" } });
   fireEvent.change(screen.getByPlaceholderText("Enter your password"), { target: { value: "example-only" } });
-  fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
+  fireEvent.click(screen.getByText("Sign In", { selector: "button" }));
 }
 
-beforeEach(() => { assign.mockClear(); vi.stubGlobal("location", { assign }); });
+beforeEach(() => { replace.mockClear(); vi.stubGlobal("location", { replace }); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 it("loads the dashboard as a full page, so the browser picks up the new session", async () => {
   signIn(Response.json({ ok: true }));
-  await waitFor(() => expect(assign).toHaveBeenCalledWith("/dashboard/market-overview"));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard/market-overview"));
 });
 
 it("stays on the page and says why when sign-in fails", async () => {
   signIn(Response.json({ error: "Invalid username or password" }, { status: 401 }));
   expect(await screen.findByText("Invalid username or password")).toBeTruthy();
-  expect(assign).not.toHaveBeenCalled();
+  expect(replace).not.toHaveBeenCalled();
 });

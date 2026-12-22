@@ -170,8 +170,8 @@ class TechnicalAnalyzer:
             # Predicted price from TA trend projection
             recent_trend = float(close.pct_change(5).iloc[-1])
             projected_daily = recent_trend / 5
-            # Same +/-25% limit as the LSTM and GAN slots. Unlimited, one year of a
-            # 5% week projects +110%, and of a -5% week a price below zero.
+            # Same +/-25% limit as the LSTM and GAN slots. Unlimited, a 5% week
+            # projects +110% over 365 sessions, and a -5% week a price below zero.
             projected_return = float(np.clip(projected_daily * horizon_days * 0.3, -0.25, 0.25))
             predicted_price = current * (1 + projected_return)
 

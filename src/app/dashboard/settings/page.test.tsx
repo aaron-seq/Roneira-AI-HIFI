@@ -19,9 +19,12 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); useAppStore.getState().setUser(null); });
 
-it("keeps the user signed in and says so when sign-out fails", async () => {
-  mock.signOut.mockResolvedValue({ error: new Error("provider unavailable") });
-  fireEvent.click(screen.getByRole("button", { name: "Sign Out" }));
+it.each([
+  ["returns an error", () => Promise.resolve({ error: new Error("provider unavailable") })],
+  ["throws", () => Promise.reject(new Error("lock stolen by another tab"))],
+])("keeps the user signed in and says so when sign-out %s", async (_case, signOut) => {
+  mock.signOut.mockImplementation(signOut);
+  fireEvent.click(screen.getByText("Sign Out").closest("button")!);
   expect(await screen.findByText("Could not sign out. Please try again.")).toBeTruthy();
   expect(mock.push).not.toHaveBeenCalled();
   expect(useAppStore.getState().user?.id).toBe("demo");
@@ -29,7 +32,7 @@ it("keeps the user signed in and says so when sign-out fails", async () => {
 
 it("goes to the login page once signed out", async () => {
   mock.signOut.mockResolvedValue({ error: null });
-  fireEvent.click(screen.getByRole("button", { name: "Sign Out" }));
+  fireEvent.click(screen.getByText("Sign Out").closest("button")!);
   await waitFor(() => expect(mock.push).toHaveBeenCalledWith("/login"));
   expect(useAppStore.getState().user).toBeNull();
 });

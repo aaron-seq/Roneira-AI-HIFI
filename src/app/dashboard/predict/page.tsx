@@ -37,7 +37,7 @@ const MODELS = [
   { value: "LSTM", label: "Sequence artifact", description: "Estimates forward returns from recent sessions using a trained artifact. The result identifies its actual backend. A matching trained horizon is required." },
   { value: "RANDOM_FOREST", label: "Random forest", description: "Fits decision trees to this stock's historical technical features for your requested session horizon. Longer horizons need more historical sessions." },
   { value: "GAN", label: "Price / range artifact", description: "Uses recent return, price-range, volume and volatility features in a trained artifact. Produces one estimate, not a probability distribution. A matching trained horizon is required." },
-  { value: "TECHNICAL", label: "Technical rules", description: "Uses trend, momentum and volatility indicators with rule-based price estimates. This method does not fit a learned forecasting model." },
+  { value: "TECHNICAL", label: "Technical rules", description: "Uses trend, momentum and volatility indicators with rule-based price estimates. This method does not fit a learned forecasting model. The estimate is limited to a 25% change either way, and horizons of 90 sessions or more often reach that limit." },
   { value: "PVD_MOMENTUM", label: "Momentum rules", description: "Uses price, volume and momentum rules to produce a research estimate. These signals do not establish an entry, stop or position size." },
 ];
 

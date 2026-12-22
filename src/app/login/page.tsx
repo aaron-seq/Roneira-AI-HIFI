@@ -54,8 +54,7 @@ export default function LoginPage() {
 
       // The session cookie was set by the server, so the browser's Supabase client
       // saw no sign-in event. A full page load makes AuthSync read the new session.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign("/dashboard/market-overview");
+      window.location.replace("/dashboard/market-overview");
     } catch {
       setError("An unexpected error occurred. Please try again.");
       setLoading(false);
