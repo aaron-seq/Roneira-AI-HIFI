@@ -281,6 +281,17 @@ class TestTechnicalAnalysis:
         assert "signal" in result["short_term_signal"]
         assert "score" in result["short_term_signal"]
 
+    @pytest.mark.parametrize("week", [-0.2, -0.05, 0.05, 0.2])
+    @pytest.mark.parametrize("horizon", [30, 400])
+    def test_projection_is_limited(self, ta_analyzer, sample_data, week, horizon):
+        """One week's move, stretched over a year, went below zero or past +100%."""
+        data = sample_data.copy()
+        data.iloc[-1, data.columns.get_loc("Close")] = data["Close"].iloc[-6] * (1 + week)
+        result = ta_analyzer.analyze(data, horizon_days=horizon)
+        assert not result.get("fallback")
+        projected = result["predicted_price"] / data["Close"].iloc[-1] - 1
+        assert projected == pytest.approx(np.clip(week / 5 * horizon * 0.3, -0.25, 0.25), abs=1e-3)
+
     def test_performance_benchmark(self, ta_analyzer, sample_data):
         """TA should complete within 1 second."""
         start = time.time()
