@@ -39,9 +39,11 @@ migration 014. The authenticated Next audit endpoint remains the supported path
 for bounded, actor-bound client-reported activity; such reports do not establish
 that a business operation occurred. Event UPDATE/DELETE protections remain.
 
-`single-audit-row.sql` checks that each holding insert/update/delete and each
-watchlist insert/delete appends exactly one trigger-generated audit row, and
-that a watchlist update appends none (its PRICE_ALERT is client-reported, #224).
+`single-audit-row.sql` checks that each holding insert/update/delete, each
+watchlist insert/delete and each `alert_price` change (set, changed or cleared)
+appends exactly one trigger-generated audit row. Writing the same `alert_price`,
+updating another watchlist column and delivering an alert append none. It
+requires migration 017.
 
 `account-deletion.sql` requires migration 015. It verifies parent-first and
 child-first deletion, unchanged historical event fields, cascade audit writers,

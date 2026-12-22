@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { logAuditEvent, type AuditEventInput } from "@/lib/client/audit";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useLiveQuotes } from "@/lib/hooks/use-live-market";
 import type { MarketQuote } from "@/lib/market/types";
@@ -51,17 +50,6 @@ async function accountClient(accountId: string | undefined) {
     throw new Error("Your account changed. Reopen the watchlist before saving.");
   }
   return { supabase, accountId };
-}
-
-async function logAccountEvent(
-  supabase: ReturnType<typeof createClient>,
-  accountId: string,
-  event: AuditEventInput
-) {
-  if (useAppStore.getState().user?.id !== accountId) return;
-  const { data } = await supabase.auth.getUser();
-  if (data.user?.id !== accountId || useAppStore.getState().user?.id !== accountId) return;
-  await logAuditEvent(event);
 }
 
 export function useWatchlist() {
@@ -140,8 +128,8 @@ export function useWatchlist() {
     mutationKey: ["watchlist", "alert", userId],
     retry: false,
     mutationFn: async (payload: { id: string; alertPrice: number | null }) => {
-      const existingRow = rows.find((row) => row.id === payload.id);
       const { supabase, accountId } = await accountClient(userId);
+      // PRICE_ALERT is written by the log_watchlist_changes trigger (#238).
       const { error } = await supabase
         .from("watchlist")
         // Setting a level (or clearing it) re-arms a one-shot alert.
@@ -152,19 +140,6 @@ export function useWatchlist() {
       if (error) {
         throw error;
       }
-
-      await logAccountEvent(supabase, accountId, {
-        actionType: "PRICE_ALERT",
-        entityType: "watchlist",
-        entityId: payload.id,
-        oldValues: {
-          alert_price: existingRow?.alert_price ?? null,
-        },
-        newValues: {
-          ticker: existingRow?.ticker ?? null,
-          alert_price: payload.alertPrice,
-        },
-      }).catch(() => undefined);
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["watchlist"] });

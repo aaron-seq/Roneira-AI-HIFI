@@ -59,6 +59,7 @@ describe("Authenticated audit write boundary", () => {
 
   it.each([
     ["unknown action", { ...event, action_type: "DROP_TABLES" }],
+    ["trigger-owned price alert", { action_type: "PRICE_ALERT", entity_type: "watchlist", new_values: { ticker: "TCS.NS", alert_price: 12 } }],
     ["unknown entity", { ...event, entity_type: "users" }],
     ["oversized payload", { ...event, new_values: { oversized: "x".repeat(16_385) } }],
   ])("keeps validation ahead of privileged persistence: %s", async (_label, body) => {

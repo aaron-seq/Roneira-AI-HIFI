@@ -17,13 +17,12 @@ import { MAX_NEWS_QUERY_LENGTH } from "@/lib/news/classify";
 
 /**
  * The audit_log.action_type values a client may post to /api/audit-log.
- * Holding and watchlist changes are written only by database triggers (#224);
- * LOGIN and RUN_PREDICTION only by server routes, and SIGNUP only by the
- * on_auth_user_created trigger, so a client cannot forge them.
+ * Holding, watchlist and price-alert changes are written only by database
+ * triggers (#224, #238); LOGIN and RUN_PREDICTION only by server routes, and
+ * SIGNUP only by the on_auth_user_created trigger, so a client cannot forge them.
  */
 export const AUDIT_ACTION_TYPES = [
   "LOGOUT",
-  "PRICE_ALERT",
   "SETTINGS_CHANGE",
 ] as const;
 

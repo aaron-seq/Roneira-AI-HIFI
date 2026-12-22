@@ -75,7 +75,7 @@ describe("auditEventSchema", () => {
   });
 
   it("rejects holding and watchlist events that only the database triggers write", () => {
-    for (const action_type of ["ADD_STOCK", "EDIT_HOLDING", "DELETE_HOLDING", "ADD_WATCHLIST", "REMOVE_WATCHLIST"]) {
+    for (const action_type of ["ADD_STOCK", "EDIT_HOLDING", "DELETE_HOLDING", "ADD_WATCHLIST", "REMOVE_WATCHLIST", "PRICE_ALERT"]) {
       expect(auditEventSchema.safeParse({ action_type, entity_type: "portfolio" }).success).toBe(false);
     }
   });
@@ -115,9 +115,9 @@ describe("auditEventSchema", () => {
 
   it("allows a normal-sized payload through", () => {
     const result = auditEventSchema.safeParse({
-      action_type: "PRICE_ALERT",
-      entity_type: "watchlist",
-      new_values: { ticker: "AAPL", alert_price: 210.5 },
+      action_type: "SETTINGS_CHANGE",
+      entity_type: "settings",
+      new_values: { theme: "dark", defaultMarket: "NSE" },
     });
     expect(result.success).toBe(true);
   });
