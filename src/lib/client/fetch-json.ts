@@ -1,3 +1,4 @@
+import type { ProviderErrorCode } from "@/lib/market/types";
 import type { MLServiceError } from "@/lib/server/ml";
 
 /** A failed API response: the server's `error` text as message, plus HTTP status and stable `code`. */
@@ -34,9 +35,16 @@ export async function fetchJson<T>(url: string, postBody?: unknown): Promise<T> 
  */
 export function requestErrorCopy(error: unknown, fallback: string): { message: string; retry: boolean } {
   // Typed against the server's codes, so renaming one there fails to compile here.
-  const { status, code } = (error ?? {}) as { status?: number; code?: MLServiceError["code"] };
-  if (code === "ML_SERVICE_CONFIGURATION_ERROR") {
-    return { message: "Market data is not set up on this deployment yet. Retrying will not help until the site operator configures it.", retry: false };
+  const { status, code } = (error ?? {}) as { status?: number; code?: MLServiceError["code"] | ProviderErrorCode };
+  const notConfigured = code === "ML_SERVICE_CONFIGURATION_ERROR" ? "Market data"
+    : code === "NEWS_NOT_CONFIGURED" ? "News"
+    : code === "SEARCH_NOT_CONFIGURED" ? "Stock search"
+    : null;
+  if (notConfigured) {
+    return { message: `${notConfigured} is not set up on this deployment yet. Retrying will not help until the site operator configures it.`, retry: false };
+  }
+  if (code === "SEARCH_INVALID_QUERY") {
+    return { message: "Search with up to 32 letters, numbers, spaces or simple punctuation.", retry: false };
   }
   if (code === "ML_SYMBOL_NOT_FOUND" || code === "ML_INSUFFICIENT_DATA") {
     return { message: "No usable market history was found for this symbol. Check the ticker, or choose another stock or horizon.", retry: false };

@@ -149,7 +149,7 @@ export function rateLimitStoreSize(): number {
 /** Standard 429 body/headers for a rejected request. */
 export function tooManyRequests(retryAfterSeconds: number) {
   return Response.json(
-    { error: "Too many requests" },
+    { error: "Too many requests. Wait a minute, then try again." },
     {
       status: 429,
       headers: { "Retry-After": String(retryAfterSeconds) },

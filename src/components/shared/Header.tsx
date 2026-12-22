@@ -58,8 +58,8 @@ export function Header() {
     headlines.length > 0
       ? [...headlines, ...headlines]
       : [
-          // A successful fetch with zero articles (no NEWS_API_KEY, or a quiet
-          // feed) used to fall through to "Loading..." and stay there.
+          // A failed fetch, or a successful one with zero articles, used to fall
+          // through to "Loading..." and stay there.
           headlinesQuery.isPending
             ? "Loading live market headlines..."
             : "Live market headlines are unavailable right now.",

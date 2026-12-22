@@ -124,7 +124,7 @@ fixtures do not verify hosted authentication.
 |---|---|---|
 | `auth/username` GET/POST | availability and username/password login | anonymous, rate limited |
 | `predict` POST | ML prediction and eligible forecast/audit persistence | authenticated session |
-| `market-data` GET | quote groups or symbols | public, rate limited |
+| `market-data` GET | quote groups, or up to 50 symbols | public, rate limited |
 | `market-data/history` GET | OHLCV candles | public, rate limited |
 | `screener` GET | ML-backed stock screener | public, rate limited |
 | `stocks/search`, `news` GET | symbol search and classified headlines | public, rate limited |
@@ -169,8 +169,12 @@ admin health failure leaves the database overview available with `mlHealth:null`
 Quote failures stop alert delivery and portfolio capture before their writes.
 
 - **Finnhub** — symbol search, with Alpha Vantage as fallback. Results are deduplicated by
-  symbol; providers return the same ticker under several descriptions.
-- **NewsAPI** — headlines, classified for sentiment in `src/lib/news/classify.ts`.
+  symbol; providers return the same ticker under several descriptions. Only NSE, BSE and US
+  listings are kept. The providers do not say which US exchange a stock trades on, so every
+  US result is labelled NASDAQ. When no provider answers, the route returns 502
+  (`SEARCH_UNAVAILABLE`), or 503 (`SEARCH_NOT_CONFIGURED`) without keys.
+- **NewsAPI** — headlines, classified for sentiment in `src/lib/news/classify.ts`. Without a
+  key the route returns 503 (`NEWS_NOT_CONFIGURED`).
 
 Two yfinance constraints, both learned the hard way:
 
@@ -244,10 +248,10 @@ RLS is enabled on every `public` table. Two constraints worth knowing:
   (`42P17`) and broke every request touching those tables, not just admin ones, because
   Postgres ORs all permissive policies together. Admin checks route through the
   `SECURITY DEFINER` function `public.is_admin()` (migration 007).
-- **`anon` needs a SELECT policy on `users`** exposing only `id` and `username`
-  (migration 008). Username login and the signup availability check read that table as
-  anon; without the policy anon sees zero rows, so every username looks free and every
-  login looks like a wrong password.
+- **`anon` can read `id` and `username` on `users`** (migration 008). Username login and the
+  availability check used to depend on this; they now use the admin client, so no app code
+  needs the policy. Whether to drop it is
+  [GAP-17](docs/product/PROJECT-STATUS.md#decisions).
 
 Migration 014 removes direct client audit INSERT. Session-verified server routes
 use the admin client to append actor-bound records; signup/portfolio/watchlist
@@ -264,9 +268,10 @@ Supabase Auth with cookie sessions via `@supabase/ssr`.
 
 - Signup creates the `auth.users` row; the `handle_new_user` trigger creates the matching
   `public.users` profile, default `news_preferences`, and a `SIGNUP` audit row.
-- Login is **username**-based: `auth/username` POST resolves username → email via the anon
-  client, then calls `signInWithPassword`. The email lookup uses the admin client, so
-  `SUPABASE_SERVICE_ROLE_KEY` is required for login to work at all.
+- Login is **username**-based: `auth/username` POST resolves username → email, then calls
+  `signInWithPassword`. That lookup and the GET availability check use the admin client,
+  because row-level security hides other users' rows from a signed-in caller, so both need
+  `SUPABASE_SERVICE_ROLE_KEY`.
 - Triggers also write audit rows for portfolio and watchlist changes, so the trail does
   not depend on the client remembering to log.
 

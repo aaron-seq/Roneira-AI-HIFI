@@ -262,3 +262,62 @@ describe("usable partial data", () => {
     if (failed === "empty") { expect(body.data).toEqual([]); expect(body.movers.gainers).toEqual([]); }
   });
 });
+
+describe("input bounds", () => {
+  const many = (count: number) => Array.from({ length: count }, (_, n) => `S${n}.NS`).join(",");
+
+  it.each([
+    ["more than 50 symbols", `/api/market-data?symbols=${many(51)}`],
+    ["one malformed symbol among valid ones", "/api/market-data?symbols=AAPL,%3Cx%3E"],
+    ["an overlong symbol", `/api/market-data?symbols=${"A".repeat(21)}`],
+    ["only separators", "/api/market-data?symbols=,%20,"],
+    ["an unknown history interval", "/api/market-data/history?symbol=AAPL&interval=bogus"],
+    ["an unknown history range", "/api/market-data/history?symbol=AAPL&range=x"],
+    ["a malformed history symbol", "/api/market-data/history?symbol=%3Cx%3E"],
+    ["a missing history symbol", "/api/market-data/history"],
+  ])("rejects %s with 400 before any outbound call", async (_label, path) => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const response = await request(path);
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toEqual(expect.any(String));
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("accepts 50 symbols, including ones with an ampersand", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) =>
+      json(rows(new URL(String(input)).searchParams.get("symbols")!.split(",")))));
+    const response = await request(`/api/market-data?symbols=${many(49)},${encodeURIComponent("M&M.NS")}`);
+    expect(response.status).toBe(200);
+    const { data } = await response.json();
+    expect(data).toHaveLength(50);
+    expect(data.map((quote: { symbol: string }) => quote.symbol)).toContain("M&M.NS");
+  });
+});
+
+describe("Twelve Data history span", () => {
+  // Every interval and range pair the UI sends, plus the two the old bar counts got wrong.
+  it.each([
+    ["1day", "1month", "1day", "2026-11-21"],
+    ["1day", "3month", "1day", "2026-09-21"],
+    ["1day", "6month", "1day", "2026-06-22"],
+    ["1day", "1year", "1day", "2025-12-21"],
+    ["1week", "1year", "1week", "2025-12-21"],
+    ["1day", "2year", "1day", "2024-12-21"],
+    ["1hour", "1month", "1h", "2026-11-21"],
+  ])("asks for %s bars over the calendar span of %s", async (interval, range, providerInterval, startDate) => {
+    vi.useFakeTimers({ now: new Date("2026-12-22T10:00:00Z"), toFake: ["Date"] });
+    try {
+      vi.stubEnv("TWELVE_DATA_API_KEY", "test-provider-key");
+      const fetch = vi.fn(async () => json({ values: [{ ...candle, datetime: candle.time }] }));
+      vi.stubGlobal("fetch", fetch);
+      await request(`/api/market-data/history?symbol=AAPL&interval=${interval}&range=${range}`);
+      const { searchParams } = new URL(String((fetch.mock.calls[0] as unknown[])[0]));
+      expect(Object.fromEntries(searchParams)).toMatchObject({ interval: providerInterval, start_date: startDate });
+      // An explicit count would cap the span again; without one the provider uses its maximum.
+      expect(searchParams.has("outputsize")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

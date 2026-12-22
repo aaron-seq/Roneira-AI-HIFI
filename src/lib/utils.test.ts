@@ -42,6 +42,12 @@ describe("formatCurrency", () => {
     expect(formatCurrency(1234567, "USD", { compact: true })).toBe("$1.23M");
   });
 
+  // Node 22 pads to "₹0.00" without an explicit minimum; browsers do not, so the
+  // server and client markup differed and React discarded the portfolio page.
+  it("formats a compact zero the same on the server as in the browser", () => {
+    expect(formatCurrency(0, "INR", { compact: true })).toBe("₹0");
+  });
+
   it.each([
     ["USD", "-$1,234.56", "$0.00"],
     ["INR", "-₹1,234.56", "₹0.00"],

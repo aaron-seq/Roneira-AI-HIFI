@@ -78,6 +78,21 @@ describe("buildQuery", () => {
     );
   });
 
+  it("keeps an India search scoped to India", () => {
+    expect(buildQuery("india", "Tata OR Adani")).toBe(
+      "(Tata OR Adani) AND (India OR NSE OR BSE OR Sensex OR Nifty)"
+    );
+  });
+
+  it.each([
+    ["a) OR (b", "a  OR  b"],
+    ["Reliance (RIL", "Reliance  RIL"],
+    ['"Tata', "Tata"],
+    ['"Tata Motors" results', '"Tata Motors" results'],
+  ])("keeps the India scope when the search holds brackets or quotes (%s)", (query, term) => {
+    expect(buildQuery("india", query)).toBe(`(${term}) AND (India OR NSE OR BSE OR Sensex OR Nifty)`);
+  });
+
   it("falls back to a generic query for any other market", () => {
     expect(buildQuery("us", "")).toBe(
       "stock market OR equities OR investing"

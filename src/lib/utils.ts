@@ -20,7 +20,7 @@ export function formatCurrency(
     style: "currency",
     currency,
     ...(compact
-      ? { notation: "compact", maximumFractionDigits: 2 }
+      ? { notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 2 }
       : { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
   }).format(value);
 }

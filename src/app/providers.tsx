@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { useState, type ReactNode } from "react";
 import { AuthSync } from "@/components/auth/AuthSync";
+import { requestErrorCopy, type RequestError } from "@/lib/client/fetch-json";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -13,12 +14,13 @@ export function Providers({ children }: { children: ReactNode }) {
           queries: {
             staleTime: 60 * 1000, // 1 minute default stale time
             refetchOnWindowFocus: false,
-            retry: 2,
+            // Only failures that a second try could fix; repeating a 429 makes it worse.
+            retry: (failureCount, error) =>
+              failureCount < 2 &&
+              (error as Partial<RequestError>).status !== 429 &&
+              requestErrorCopy(error, "").retry,
             retryDelay: (attemptIndex) =>
               Math.min(1000 * 2 ** attemptIndex, 10000),
-          },
-          mutations: {
-            retry: 1,
           },
         },
       })

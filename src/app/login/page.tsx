@@ -49,7 +49,7 @@ export default function LoginPage() {
         const payload = (await response.json().catch(() => null)) as
           | { error?: string }
           | null;
-        setError(payload?.error || "Invalid username or password");
+        setError(payload?.error || "Could not sign in. Please try again.");
         setLoading(false);
         return;
       }

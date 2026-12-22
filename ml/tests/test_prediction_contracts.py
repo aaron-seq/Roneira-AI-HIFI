@@ -96,6 +96,11 @@ def test_invalid_requests_never_fetch(prediction_api, overrides):
     assert fetched == []
 
 
+def test_ticker_may_contain_an_ampersand(prediction_api):
+    _, client, _, _ = prediction_api
+    assert request(client, ticker="M&M.NS").status_code == 200
+
+
 def test_all_fallback_members_produce_one_disclosed_reference():
     combined = EnsembleCombiner().combine([
         {"predicted_price": 200., "confidence": 0., "fallback": True, "fallback_reason": "artifact_unavailable"},

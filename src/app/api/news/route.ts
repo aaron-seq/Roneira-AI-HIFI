@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCachedValue } from "@/lib/server/cache";
 import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
-import type { NewsArticle } from "@/lib/market/types";
+import { formatIssues, newsQuerySchema } from "@/lib/server/validation";
+import type { NewsArticle, ProviderErrorCode } from "@/lib/market/types";
 import {
   classifySentiment,
   extractTickers,
@@ -13,12 +14,23 @@ const NEWS_TTL_MS = 5 * 60_000;
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const market = searchParams.get("market") || "global";
-  const query = searchParams.get("q") || "";
-  const page = searchParams.get("page") || "1";
+  const parsed = newsQuerySchema.safeParse({
+    market: searchParams.get("market") || undefined,
+    q: searchParams.get("q") || undefined,
+    page: searchParams.get("page") || undefined,
+  });
+
+  if (!parsed.success) {
+    return NextResponse.json({ error: formatIssues(parsed.error) }, { status: 400 });
+  }
+
+  const { market, q: query, page } = parsed.data;
 
   if (!NEWS_API_KEY) {
-    return NextResponse.json({ articles: [], totalResults: 0 });
+    return NextResponse.json(
+      { error: "News is not configured.", code: "NEWS_NOT_CONFIGURED" satisfies ProviderErrorCode },
+      { status: 503 }
+    );
   }
 
   // NewsAPI free tier is 100 requests/day; the 5-minute cache absorbs most
@@ -36,9 +48,7 @@ export async function GET(request: Request) {
         const q = buildQuery(market, query);
         const url =
           `https://newsapi.org/v2/everything?q=${encodeURIComponent(q)}` +
-          `&language=en&sortBy=publishedAt&pageSize=12&page=${encodeURIComponent(
-            page
-          )}&apiKey=${NEWS_API_KEY}`;
+          `&language=en&sortBy=publishedAt&pageSize=12&page=${page}&apiKey=${NEWS_API_KEY}`;
         const response = await fetch(url, {
           headers: {
             Accept: "application/json",

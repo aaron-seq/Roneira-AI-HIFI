@@ -1,19 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
 import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
+import { loginRequestSchema } from "@/lib/server/validation";
 
 type ResponseCookie = {
   name: string;
   value: string;
   options?: Record<string, unknown>;
 };
-
-interface LoginRequestBody {
-  username?: string;
-  password?: string;
-}
 
 function normalizeUsername(input: string | null) {
   return input?.trim().toLowerCase() ?? "";
@@ -40,8 +35,9 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const supabase = await createClient();
-    const { data, error } = await supabase
+    // Service role: row-level security hides other users' rows from a signed-in
+    // caller, which made every taken name look available.
+    const { data, error } = await createAdminClient()
       .from("users")
       .select("id")
       .eq("username", username)
@@ -69,24 +65,20 @@ export async function POST(request: NextRequest) {
       return tooManyRequests(60);
     }
 
-    const body = (await request.json()) as LoginRequestBody;
-    const username = normalizeUsername(body.username ?? null);
-    // Not trimmed: signup stores the password exactly as typed, so trimming
-    // here locked out anyone whose password began or ended with a space.
-    const password = body.password ?? "";
+    const body = loginRequestSchema.safeParse(await request.json().catch(() => null));
 
-    if (!username || !password) {
+    if (!body.success) {
       return NextResponse.json(
         { error: "username and password are required" },
         { status: 400 }
       );
     }
 
-    const anonSupabase = await createClient();
+    const { username, password } = body.data;
     const admin = createAdminClient();
-    const { data: profile, error: profileError } = await anonSupabase
+    const { data: profile, error: profileError } = await admin
       .from("users")
-      .select("id")
+      .select("id, email")
       .eq("username", username)
       .maybeSingle();
 
@@ -94,26 +86,7 @@ export async function POST(request: NextRequest) {
       throw profileError;
     }
 
-    if (!profile) {
-      return NextResponse.json(
-        { error: "Invalid username or password" },
-        { status: 401 }
-      );
-    }
-
-    const { data: emailData, error: emailError } = await admin
-      .from("users")
-      .select("email")
-      .eq("id", profile.id)
-      .maybeSingle();
-
-    if (emailError) {
-      throw emailError;
-    }
-
-    const email = emailData?.email;
-
-    if (!email) {
+    if (!profile?.email) {
       return NextResponse.json(
         { error: "Invalid username or password" },
         { status: 401 }
@@ -139,14 +112,41 @@ export async function POST(request: NextRequest) {
     );
 
     const { error: authError } = await supabase.auth.signInWithPassword({
-      email,
+      email: profile.email,
       password,
     });
 
     if (authError) {
+      // The 429 and 503 below happen only for a username that exists. GET already
+      // answers that question publicly, so they reveal nothing new.
+      if (authError.status === 429) {
+        return NextResponse.json(
+          { error: "Too many sign-in attempts. Wait a minute, then try again." },
+          { status: 429, headers: { "Retry-After": "60" } }
+        );
+      }
+      // Supabase Auth checks the password before this, so only the account's
+      // owner sees it.
+      if (authError.code === "email_not_confirmed") {
+        return NextResponse.json(
+          { error: "Confirm your email address first, using the link we sent when you signed up." },
+          { status: 403 }
+        );
+      }
+      // Every other 400 looks like a wrong password. A banned account is refused
+      // before the password check, so naming it would reveal the username exists.
+      if (authError.status === 400) {
+        return NextResponse.json(
+          { error: "Invalid username or password" },
+          { status: 401 }
+        );
+      }
+      console.error("Username login: auth service failed", {
+        status: authError.status, code: authError.code,
+      });
       return NextResponse.json(
-        { error: "Invalid username or password" },
-        { status: 401 }
+        { error: "Sign-in is temporarily unavailable. Try again in a few minutes." },
+        { status: 503 }
       );
     }
 

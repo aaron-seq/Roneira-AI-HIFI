@@ -53,6 +53,13 @@ export interface CandlePoint {
   volume: number;
 }
 
+/** Codes from the routes that call a news or search provider; ML codes live in server/ml.ts. */
+export type ProviderErrorCode =
+  | "NEWS_NOT_CONFIGURED"
+  | "SEARCH_INVALID_QUERY"
+  | "SEARCH_NOT_CONFIGURED"
+  | "SEARCH_UNAVAILABLE";
+
 export interface StockSearchResult {
   symbol: string;
   name: string;

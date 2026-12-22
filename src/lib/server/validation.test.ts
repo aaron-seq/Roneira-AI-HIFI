@@ -16,7 +16,7 @@ describe("predictRequestSchema", () => {
   });
 
   it("accepts real-world symbol punctuation", () => {
-    for (const ticker of ["RELIANCE.NS", "^NSEI", "GC=F", "BTC-USD", "DX-Y.NYB"]) {
+    for (const ticker of ["RELIANCE.NS", "M&M.NS", "^NSEI", "GC=F", "BTC-USD", "DX-Y.NYB"]) {
       expect(
         predictRequestSchema.safeParse({ ticker, timeframe: "1week" }).success
       ).toBe(true);

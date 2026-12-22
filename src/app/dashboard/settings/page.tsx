@@ -18,6 +18,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { logAuditEvent } from "@/lib/client/audit";
+import { fetchJson } from "@/lib/client/fetch-json";
 import { createClient } from "@/lib/supabase/client";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
@@ -103,14 +104,11 @@ function SettingsForm({ user }: { user: UserProfile }) {
       }
 
       if (trimmedUsername !== user.username) {
-        const availabilityResponse = await fetch(
+        const { available } = await fetchJson<{ available: boolean }>(
           `/api/auth/username?username=${encodeURIComponent(trimmedUsername)}`
         );
-        const availabilityPayload = (await availabilityResponse.json()) as {
-          available?: boolean;
-        };
 
-        if (!availabilityResponse.ok || !availabilityPayload.available) {
+        if (!available) {
           throw new Error("That username is already in use.");
         }
       }

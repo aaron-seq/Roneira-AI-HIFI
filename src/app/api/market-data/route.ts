@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  MAX_QUOTE_SYMBOLS,
   createSymbolConfig,
 } from "@/lib/market/constants";
 import {
@@ -10,6 +11,7 @@ import {
 } from "@/lib/server/market";
 import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { mlServiceErrorResponse } from "@/lib/server/ml";
+import { quoteSymbolsSchema } from "@/lib/server/validation";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -38,12 +40,16 @@ export async function GET(request: Request) {
     }
 
     if (symbols) {
-      const configs = symbols
-        .split(",")
-        .map((value) => value.trim())
-        .filter(Boolean)
-        .map((value) => createSymbolConfig(value));
-      const data = await getNormalizedQuotes(configs);
+      const parsed = quoteSymbolsSchema.safeParse(symbols);
+      if (!parsed.success) {
+        return NextResponse.json(
+          { error: `symbols must be 1 to ${MAX_QUOTE_SYMBOLS} valid tickers separated by commas` },
+          { status: 400 }
+        );
+      }
+      const data = await getNormalizedQuotes(
+        parsed.data.map((symbol) => createSymbolConfig(symbol))
+      );
       return NextResponse.json({
         data,
         timestamp: new Date().toISOString(),
