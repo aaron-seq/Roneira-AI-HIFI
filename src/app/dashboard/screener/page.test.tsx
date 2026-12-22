@@ -10,7 +10,7 @@ const row = (ticker: string, technical_signal: string | null) =>
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/hooks/use-live-market", () => ({
   useStockScreener: () => ({
-    data: { generated_at: "2026-12-01T00:00:00", all: [row("FAIL.NS", null), row("OK.NS", "HOLD")] },
+    data: { generated_at: "2026-12-01T00:00:00.123456+00:00", all: [row("FAIL.NS", null), row("OK.NS", "HOLD")] },
     isLoading: false,
     isError: false,
   }),
@@ -24,4 +24,9 @@ it("labels an unavailable technical signal as unavailable instead of HOLD", () =
   expect(within(failed).getByText("Unavailable")).toBeTruthy();
   expect(failed.textContent).not.toContain("HOLD");
   expect(within(screen.getByText("OK.NS").closest("tr")!).getByText("HOLD")).toBeTruthy();
+});
+
+it("shows when the data was generated", () => {
+  render(<ScreenerPage />);
+  expect(screen.getByText(/^Updated/).textContent).toBe(`Updated ${new Date(Date.UTC(2026, 11, 1)).toLocaleTimeString()}`);
 });

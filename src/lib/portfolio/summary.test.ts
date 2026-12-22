@@ -13,8 +13,8 @@ describe("summarisePortfolio", () => {
   it("does not let another holding hide an unavailable per-position comparison baseline", () => {
     const summary = summarisePortfolio(
       [holding({ ticker: "BAD", exchange: "NSE", quantity: 1 }), holding({ ticker: "GOOD", exchange: "NSE", quantity: 1 })],
-      new Map([["BAD", { price: 100, change: 100, changeAvailable: true }],
-        ["GOOD", { price: 100, change: 0, changeAvailable: true }]]),
+      new Map([["BAD", { currency: "INR", price: 100, change: 100, changeAvailable: true }],
+        ["GOOD", { currency: "INR", price: 100, change: 0, changeAvailable: true }]]),
       null, "INR"
     );
     expect(summary.current).toBe(200);
@@ -31,8 +31,8 @@ describe("summarisePortfolio", () => {
         holding({ ticker: "AAPL", exchange: "NASDAQ", quantity: 10, avg_buy_price: 150 }),
       ],
       new Map([
-        ["TCS.NS", { price: 3300, change: 30 }],
-        ["AAPL", { price: 200, change: -2 }],
+        ["TCS.NS", { currency: "INR", price: 3300, change: 30 }],
+        ["AAPL", { currency: "USD", price: 200, change: -2 }],
       ]),
       80,
       "INR"
@@ -53,7 +53,7 @@ describe("summarisePortfolio", () => {
         holding({ ticker: "INFY.NS", exchange: "NSE" }),
         holding({ ticker: "WIPRO.NS", exchange: "NSE", avg_buy_price: 500 }),
       ],
-      new Map([["INFY.NS", { price: 110, change: 1 }]]),
+      new Map([["INFY.NS", { currency: "INR", price: 110, change: 1 }]]),
       null,
       "INR"
     );
@@ -69,8 +69,8 @@ describe("summarisePortfolio", () => {
     const summary = summarisePortfolio(
       [holding({ ticker: "TCS.NS", exchange: "NSE" }), holding({ ticker: "AAPL", exchange: "NASDAQ" })],
       new Map([
-        ["TCS.NS", { price: 120, change: 0 }],
-        ["AAPL", { price: 120, change: 0 }],
+        ["TCS.NS", { currency: "INR", price: 120, change: 0 }],
+        ["AAPL", { currency: "USD", price: 120, change: 0 }],
       ]),
       null,
       "INR"
@@ -89,8 +89,8 @@ describe("summarisePortfolio", () => {
         holding({ ticker: "B", exchange: "NSE", quantity: 10, sector: "Technology" }),
       ],
       new Map([
-        ["A", { price: 100, change: 0 }],
-        ["B", { price: 100, change: 0 }],
+        ["A", { currency: "INR", price: 100, change: 0 }],
+        ["B", { currency: "INR", price: 100, change: 0 }],
       ]),
       null,
       "INR"
@@ -102,7 +102,7 @@ describe("summarisePortfolio", () => {
   it.each([null, 0, -1, NaN, Infinity, -Infinity])("excludes foreign values when USD/INR is unusable (%s)", (rate) => {
     const summary = summarisePortfolio(
       [holding({ ticker: "LOCAL", exchange: "NSE" }), holding({ ticker: "FOREIGN", exchange: "NASDAQ" })],
-      new Map([["LOCAL", { price: 110, change: 1 }], ["FOREIGN", { price: 120, change: 2 }]]),
+      new Map([["LOCAL", { currency: "INR", price: 110, change: 1 }], ["FOREIGN", { currency: "USD", price: 120, change: 2 }]]),
       rate,
       "INR"
     );
@@ -122,7 +122,7 @@ describe("summarisePortfolio", () => {
   ])("excludes invalid holding inputs without fabricated financial values (%j)", (invalid) => {
     const summary = summarisePortfolio(
       [holding({ ticker: "INVALID", exchange: "NSE", ...invalid }), holding({ ticker: "VALID", exchange: "NSE" })],
-      new Map([["INVALID", { price: 110, change: 1 }], ["VALID", { price: 120, change: 2 }]]),
+      new Map([["INVALID", { currency: "INR", price: 110, change: 1 }], ["VALID", { currency: "INR", price: 120, change: 2 }]]),
       null,
       "INR"
     );
@@ -138,7 +138,7 @@ describe("summarisePortfolio", () => {
   it("excludes an overflowing marked value while keeping a known finite cost basis", () => {
     const summary = summarisePortfolio(
       [holding({ ticker: "OVERFLOW", exchange: "NSE", quantity: 1e308, avg_buy_price: 1 })],
-      new Map([["OVERFLOW", { price: 100, change: 1 }]]),
+      new Map([["OVERFLOW", { currency: "INR", price: 100, change: 1 }]]),
       null,
       "INR"
     );
@@ -158,7 +158,7 @@ describe("summarisePortfolio", () => {
   ])("excludes conversion overflow in either direction ($base)", ({ base, exchange, rate }) => {
     const summary = summarisePortfolio(
       [holding({ ticker: "OVERFLOW", exchange })],
-      new Map([["OVERFLOW", { price: 120, change: 2 }]]),
+      new Map([["OVERFLOW", { currency: exchange === "NASDAQ" ? "USD" : "INR", price: 120, change: 2 }]]),
       rate,
       base
     );
@@ -175,7 +175,7 @@ describe("summarisePortfolio", () => {
     const summary = summarisePortfolio(
       [holding({ ticker: "A", exchange: "NSE", quantity: 1, avg_buy_price: 1e308 }),
         holding({ ticker: "B", exchange: "NSE", quantity: 1, avg_buy_price: 1e308 })],
-      new Map([["A", { price: 1e308, change: 0 }], ["B", { price: 1e308, change: 0 }]]),
+      new Map([["A", { currency: "INR", price: 1e308, change: 0 }], ["B", { currency: "INR", price: 1e308, change: 0 }]]),
       null,
       "INR"
     );
@@ -193,7 +193,7 @@ describe("summarisePortfolio", () => {
   ])("values a holding without substituting zero for an unknown quote movement (%j)", (movement) => {
     const summary = summarisePortfolio(
       [holding({ ticker: "UNKNOWN", exchange: "NSE" }), holding({ ticker: "KNOWN", exchange: "NSE" })],
-      new Map([["UNKNOWN", { price: 120, ...movement }], ["KNOWN", { price: 110, change: 1, changeAvailable: true }]]),
+      new Map([["UNKNOWN", { currency: "INR", price: 120, ...movement }], ["KNOWN", { currency: "INR", price: 110, change: 1, changeAvailable: true }]]),
       null,
       "INR"
     );
@@ -210,7 +210,7 @@ describe("summarisePortfolio", () => {
   it("keeps an observed zero change available and allows finite legacy movement", () => {
     const summary = summarisePortfolio(
       [holding({ ticker: "FLAT", exchange: "NSE" }), holding({ ticker: "LEGACY", exchange: "NSE" })],
-      new Map([["FLAT", { price: 100, change: 0, changeAvailable: true }], ["LEGACY", { price: 100, change: 1 }]]),
+      new Map([["FLAT", { currency: "INR", price: 100, change: 0, changeAvailable: true }], ["LEGACY", { currency: "INR", price: 100, change: 1 }]]),
       null,
       "INR"
     );
@@ -224,7 +224,7 @@ describe("summarisePortfolio", () => {
   it("does not drop valuation when multiplication makes quote movement unrepresentable", () => {
     const summary = summarisePortfolio(
       [holding({ ticker: "OVERFLOW", exchange: "NSE", quantity: 10, avg_buy_price: 1 })],
-      new Map([["OVERFLOW", { price: 2, change: 1e308, changeAvailable: true }]]),
+      new Map([["OVERFLOW", { currency: "INR", price: 2, change: 1e308, changeAvailable: true }]]),
       null,
       "INR"
     );
@@ -237,7 +237,7 @@ describe("summarisePortfolio", () => {
   it("does not claim a day percentage when the implied previous value is unusable", () => {
     const summary = summarisePortfolio(
       [holding({ ticker: "BAD_BASELINE", exchange: "NSE" })],
-      new Map([["BAD_BASELINE", { price: 100, change: 100, changeAvailable: true }]]),
+      new Map([["BAD_BASELINE", { currency: "INR", price: 100, change: 100, changeAvailable: true }]]),
       null,
       "INR"
     );
@@ -249,7 +249,7 @@ describe("summarisePortfolio", () => {
   it("retains a valid zero cost basis while leaving percentage profit unavailable", () => {
     const summary = summarisePortfolio(
       [holding({ ticker: "ZERO_COST", exchange: "NSE", avg_buy_price: 0 })],
-      new Map([["ZERO_COST", { price: 100, change: 0 }]]),
+      new Map([["ZERO_COST", { currency: "INR", price: 100, change: 0 }]]),
       null,
       "INR"
     );
@@ -266,5 +266,19 @@ describe("summarisePortfolio", () => {
     expect(summary.dayChangeAvailable).toBe(false);
     expect(summary.pnlPercent).toBeNull();
     expect(summary.largestPosition).toBeNull();
+  });
+
+  it.each([
+    ["TCS.NS", "NASDAQ", "INR", 3000],
+    ["INFY", "NSE", "USD", 20],
+  ])("leaves out %s saved as %s instead of reading its %s price in the wrong currency", (ticker, exchange, currency, price) => {
+    const summary = summarisePortfolio(
+      [holding({ ticker, exchange }), holding({ ticker: "SBIN.NS", exchange: "NSE" })],
+      new Map([[ticker, { currency, price, change: 1 }], ["SBIN.NS", { currency: "INR", price: 110, change: 1 }]]),
+      90, "INR"
+    );
+    expect(summary.current).toBe(1100);
+    expect(summary.rows[0]).toMatchObject({ price: null, currentValue: null, pnl: null, weight: null });
+    expect(summary.excluded).toEqual([{ ticker, reason: "quote-currency-mismatch" }]);
   });
 });

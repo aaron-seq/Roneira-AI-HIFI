@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Lock, User, AlertCircle } from "lucide-react";
 import Image from "next/image";
@@ -19,7 +18,6 @@ const cardVariants = {
 };
 
 export default function LoginPage() {
-  const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -54,8 +52,9 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/dashboard/market-overview");
-      router.refresh();
+      // The session cookie was set by the server, so the browser's Supabase client
+      // saw no sign-in event. A full page load makes AuthSync read the new session.
+      window.location.replace("/dashboard/market-overview");
     } catch {
       setError("An unexpected error occurred. Please try again.");
       setLoading(false);

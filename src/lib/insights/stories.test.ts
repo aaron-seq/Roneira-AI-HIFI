@@ -128,7 +128,7 @@ describe("portfolio insight calculations", () => {
 
   it("changes the reporting currency without adding rupees and dollars", () => {
     const holdings = [holding("TCS.NS", { avg_buy_price: 3000 }), holding("AAPL", { exchange: "NASDAQ", avg_buy_price: 150 })];
-    const quotes = [quote("TCS.NS", { price: 3300 }), quote("AAPL", { price: 200 }), quote("USDINR=X", { price: 80 })];
+    const quotes = [quote("TCS.NS", { price: 3300 }), quote("AAPL", { price: 200, currency: "USD" }), quote("USDINR=X", { price: 80 })];
     const summary = summarisePortfolio(holdings, new Map(quotes.map((value) => [value.symbol, value])), 80, "USD");
     const insights = buildPortfolioStories({ summary, quotes });
     expect(body(insights, "portfolio-coverage")).toContain("USD valuation");
@@ -139,7 +139,7 @@ describe("portfolio insight calculations", () => {
 
   it("states partial coverage and missing FX without treating weights as whole-portfolio shares", () => {
     const holdings = [holding("TCS.NS"), holding("AAPL", { exchange: "NASDAQ" }), holding("MISSING.NS")];
-    const quotes = [quote("TCS.NS", { price: 120 }), quote("AAPL", { price: 200 })];
+    const quotes = [quote("TCS.NS", { price: 120 }), quote("AAPL", { price: 200, currency: "USD" })];
     const summary = summarisePortfolio(holdings, new Map(quotes.map((value) => [value.symbol, value])), null, "INR");
     const insights = buildPortfolioStories({ summary, quotes });
     expect(body(insights, "portfolio-coverage")).toContain("1 of 3");
@@ -148,6 +148,12 @@ describe("portfolio insight calculations", () => {
     expect(body(insights, "portfolio-concentration")).toContain("100.0% of the priced, convertible book");
     expect(insights.methodology.join(" ")).toContain("does not establish concentration across the whole portfolio");
     expect(insights.methodology.join(" ")).not.toContain("per USD");
+  });
+
+  it("counts a holding whose price is in another currency", () => {
+    const quotes = [quote("TCS.NS", { price: 120 })];
+    const summary = summarisePortfolio([holding("TCS.NS", { exchange: "NASDAQ" })], new Map(quotes.map((value) => [value.symbol, value])), 80, "INR");
+    expect(body(buildPortfolioStories({ summary, quotes }), "portfolio-coverage")).toContain("1 left out because the price and the exchange use different currencies");
   });
 
   it("does not report zero value or profit when no holding can be valued", () => {
@@ -160,7 +166,7 @@ describe("portfolio insight calculations", () => {
   });
 
   it("does not turn an invalid FX-derived summary into measured totals", () => {
-    const quotes = [quote("AAPL", { price: 120 })];
+    const quotes = [quote("AAPL", { price: 120, currency: "USD" })];
     const summary = summarisePortfolio([holding("AAPL", { exchange: "NASDAQ" })], new Map(quotes.map((value) => [value.symbol, value])), Infinity, "INR");
     const insights = buildPortfolioStories({ summary, quotes });
     expect(body(insights, "portfolio-unavailable")).toContain("does not support an aggregate value");

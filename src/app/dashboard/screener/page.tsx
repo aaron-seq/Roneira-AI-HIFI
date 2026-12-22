@@ -85,7 +85,7 @@ export default function ScreenerPage() {
         </div>
         {data?.generated_at && (
           <p className="text-xs" style={{ color: "var(--color-text-faint)" }}>
-            Updated {new Date(data.generated_at + "Z").toLocaleTimeString()}
+            Updated {new Date(data.generated_at).toLocaleTimeString()}
           </p>
         )}
       </div>

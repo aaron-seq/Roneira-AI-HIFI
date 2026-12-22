@@ -1,5 +1,5 @@
 import type { MarketQuote } from "@/lib/market/types";
-import { currencyOf, summarisePortfolio, type Currency, type HoldingInput } from "@/lib/portfolio/summary";
+import { summarisePortfolio, type Currency, type HoldingInput } from "@/lib/portfolio/summary";
 
 export const PORTFOLIO_HISTORY_METHODOLOGY = [
   "History starts with saved captures; earlier portfolio values are not reconstructed from today's holdings.",
@@ -83,18 +83,9 @@ export function buildPortfolioCapture(
 ): PortfolioCapture {
   const captured = capturedAt.toISOString();
   const quoteMap = new Map(quotes.map((quote) => [quote.symbol, quote]));
-  const usableQuotes = new Map(quoteMap);
-  const mismatched = new Set<string>();
-  for (const holding of holdings) {
-    const quote = quoteMap.get(holding.ticker);
-    if (quote && quote.currency !== currencyOf(holding.exchange)) {
-      usableQuotes.delete(holding.ticker);
-      mismatched.add(holding.ticker);
-    }
-  }
   const fx = quoteMap.get("USDINR=X");
   const fxRate = fx?.currency === "INR" ? fx.price : null;
-  const summary = summarisePortfolio(holdings, usableQuotes, fxRate, currency);
+  const summary = summarisePortfolio(holdings, quoteMap, fxRate, currency);
   const included = summary.rows.filter((row) => row.weight !== null);
   const knownTotals = holdings.length === 0 || included.length > 0;
   const sources = included.map((row) => sourceOf(quoteMap.get(row.holding.ticker)!, "holding"));
@@ -114,11 +105,7 @@ export function buildPortfolioCapture(
     pricedHoldings: included.length,
     coverageComplete: holdings.length === included.length,
     usdInr: summary.usdInr,
-    exclusions: summary.excluded.map((excluded) => ({
-      ...excluded,
-      reason: excluded.reason === "no-quote" && mismatched.has(excluded.ticker)
-        ? "quote-currency-mismatch" : excluded.reason,
-    })),
+    exclusions: summary.excluded,
     quoteSources: Array.from(new Map(sources.map((source) => [`${source.usedFor}:${source.symbol}`, source])).values()),
   };
 }

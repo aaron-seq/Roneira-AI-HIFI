@@ -17,7 +17,7 @@ Roneira is free and open source under the [MIT license](LICENSE). It tracks hold
 | Task | What you get |
 |---|---|
 | Track holdings | Add, edit and remove Indian and US positions |
-| See what they are worth | Value, cost, unrealized profit and loss, sector allocation and concentration, in INR or USD. A holding without a usable price or exchange rate is left out of the total and named |
+| See what they are worth | Value, cost, unrealized profit and loss, sector allocation and concentration, in INR or USD. A holding without a usable price or exchange rate, or priced in a different currency from its exchange, is left out of the total and named |
 | Follow the total over time | One saved value per day that you open the portfolio. Deposits and withdrawals are not removed, so a change in value is not a return ([how history works](docs/portfolio-history.md)) |
 | Watch markets | Indian, US and European indices, top movers among a fixed list of stocks, commodities, currencies, a stock screener, and headlines tagged by keyword |
 | Research a forecast | Compare six methods over 1 to 400 trading sessions, with the inputs, the methods that were unavailable, and the known limits |

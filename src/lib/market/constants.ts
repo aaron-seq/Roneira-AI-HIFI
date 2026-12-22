@@ -146,10 +146,10 @@ export function inferCurrency(symbol: string): string {
   const forex = /^([A-Z]{3})?([A-Z]{3})=X$/.exec(symbol);
   if (forex) return forex[2];
 
-  if (symbol.includes("JPY")) return "JPY";
-  if (symbol.includes("CHF")) return "CHF";
-  if (symbol.includes("GBP")) return "GBP";
-  if (symbol.includes("EUR")) return "EUR";
+  // So is a crypto pair: BTC-EUR is in euros.
+  const pair = /-(EUR|GBP|JPY|CHF)$/.exec(symbol);
+  if (pair) return pair[1];
+
   return "USD";
 }
 
