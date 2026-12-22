@@ -16,7 +16,7 @@ This file is where to resume work. When it disagrees with GitHub, the issue and 
 | When | Outcome | Tracking |
 |---|---|---|
 | Now | Finish M5: a patched, honest and bounded public prototype | [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5), the open pull requests and the owner actions below |
-| In review | Fix profile loading, so a failed request cannot make an account look empty or overwrite its settings | GAP-18 below |
+| Done | Fix profile loading, so a failed request cannot make an account look empty or overwrite its settings | GAP-18 below |
 | Later | Record trades, cash and dividends, then realized profit and loss and a named return | FEAT-001 below; [#182](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/182) (archived) |
 | Later | Judge forecasts on outcomes that were still in the future when they were made | [ADR 0015](../adr/0015-prospective-forecast-evidence.md) |
 | Later | Compare horizons side by side and plan portfolio risk | [ADR 0011](../adr/0011-indian-equity-risk-planning.md) |
@@ -46,7 +46,7 @@ Recommendations recorded here are not owner acceptance. Each Later item names th
 | GAP-14 | Screener load: `/api/screener` needs no sign-in, and concurrent cold-cache requests each rebuild the screener dataset in the ML service, competing with `/predict` | Later (2026-12-05) | More than one active account uses the screener, or ML logs show overlapping dataset builds or provider rate limits during `/predict` |
 | GAP-15 | Alert evaluation reads at most one page of armed alerts, and skips alerts whose quote is missing without retrying | Later (2026-12-05) | Armed alerts pass 500, or any report of an alert that did not fire |
 | GAP-17 | Anyone can list usernames and user IDs through the Data API ([migration 008](../../supabase/migrations/008_fix_anon_username_lookup.sql)). Sign-in needed this until #243; after it, the policy and grant can be dropped | Owner decision (2026-12-05) | Before inviting anyone other than the owner, or as soon as the owner decides usernames are private |
-| GAP-18 | When the profile fails to load, the client ignores the error and falls back to the default role and to sign-up metadata for name and preferences. Saving Settings then overwrites the stored preferences, username and full name | In review (2026-12-22) | Already open: #247 changed Settings |
+| GAP-18 | When the profile failed to load, the client ignored the error and fell back to the default role and to sign-up metadata for name and preferences. Saving Settings then overwrote the stored preferences, username and full name | Done (2026-12-22) in [#253](https://github.com/aaron-seq/Roneira-AI-HIFI/pull/253) | Any report of saved settings being replaced |
 
 ### FEAT-001 record
 
@@ -82,7 +82,7 @@ The [delivery plan risk register](delivery-plan.md#risk-register) keeps the long
   2. The owner's own trades expose a gap that free ledgers do not cover. Test: a two-week trial, logging each gap.
 - **Candidates by decision:**
   - Build now: nothing beyond the open pull requests.
-  - In review: GAP-18.
+  - Done: GAP-18.
   - Later with a trigger: FEAT-001, GAP-14, GAP-15.
   - Awaiting the owner: GAP-17.
   - Nothing is rejected or marked spike-first.
