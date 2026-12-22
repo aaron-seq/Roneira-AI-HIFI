@@ -32,4 +32,4 @@ Choose a versioned compatibility/deprecation contract for score fields and inval
 
 - [ml/MODELS.md](../../ml/MODELS.md)
 - [ml/app/models/ensemble.py](../../ml/app/models/ensemble.py)
-- [docs/model-design-review-2026-10-11.md](../../docs/model-design-review-2026-10-11.md)
+- [Model design review, 2026-10-11](https://github.com/aaron-seq/Roneira-AI-HIFI/blob/2cdb26d/docs/model-design-review-2026-10-11.md) (removed later; this link keeps the last version)

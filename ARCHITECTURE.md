@@ -114,9 +114,7 @@ Prediction selection uses labelled native controls and descriptions of each meth
 Results explain the actual backend, requested/trained horizon and input daily session.
 An unavailable model shows a neutral no-change reference and omits forecast/signal
 visualizations; excluded ensemble members are listed separately from the target axis.
-Component tests cover these states; dated browser/accessibility evidence is in
-the [model-design review](docs/model-design-review-2026-10-11.md). Synthetic browser
-fixtures do not verify hosted authentication.
+Component tests cover these states.
 
 ## API route handlers (`src/app/api/`)
 

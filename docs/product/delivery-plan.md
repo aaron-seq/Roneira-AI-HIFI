@@ -1,18 +1,6 @@
 # Delivery plan, measures and risk register
 
-**Decision date:** 2026-10-20. Priorities are ordered by dependency and evidence, not promised delivery dates. GitHub issue/PR state is the execution record; this document does not close issues or claim a deployment. Historical record: the issues referenced below were closed by 2026-10-27.
-
-## Evidence-based roadmap
-
-| Order | User outcome | Gate and dependency | Backlog |
-|---|---|---|---|
-| 1 | Trust current portfolio values and recorded history | Portfolio P1–P3; actual Auth/RLS and browser recovery evidence | #178; related #174/#176 |
-| 2 | Trust session dates, source freshness and access rights | Data D1/D3/D4; resolves outcome-date and provider entitlement ambiguity | #157/#168; #184, #190 |
-| 3 | Reproduce real-market research without changing serving accidentally | Analyst M1–M3 and data D2/D5; retained negative evidence and candidate isolation | #179/#172/#180; #185 |
-| 4 | Account for trades and cash before reporting performance | Portfolio P4, then P5; documented cost basis and reconciled imports | #147; #182 |
-| 5 | Evaluate genuinely future outcomes and review stronger models | Analyst M4/M5 after #157 and rights/quality gates | #145; #183, #188 |
-| 6 | Compare horizons and plan portfolio risk clearly | Independent availability/latency per horizon, validated instrument/rupee risk math | #146/#163 |
-| 7 | Reconsider an optional hosted commercial offering | Open-source O2–O4; explicit future product decision, not a metric-triggered launch | No billing implementation scheduled |
+**Decision date:** 2026-10-20. The issues named below were closed by 2026-10-27. Current priorities are in the [roadmap](PROJECT-STATUS.md#roadmap).
 
 ## Measurement dictionary
 

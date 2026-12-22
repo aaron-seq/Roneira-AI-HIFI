@@ -1,8 +1,8 @@
 # Architecture and product decision records
 
-Reviewed inventory: **2026-10-21**, implementation baseline `9049f8c`. Current work: [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5) / [Project #16](https://github.com/users/aaron-seq/projects/16) · [Review record #198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198) (archived) · [Complete issue/PR audit](../product/delivery-audit-2026-10-21.md).
+Reviewed inventory: **2026-10-21**, implementation baseline `9049f8c`. Current work: [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5) / [Project #16](https://github.com/users/aaron-seq/projects/16) · [Review record #198](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/198) (archived).
 
-ADRs group coherent decisions; the issue ledger maps every original issue (including retired-stack fixes) to a governing topic. This catalog covers ordinary-user portfolio valuation/history, financial accounting, Indian swing planning, analyst models/training, prospective evidence, data stories/UX, provider rights/open data, identity/audit/deletion, runtime/setup, testing/release, free software/future hosting and delivery management.
+ADRs group coherent decisions. This catalog covers ordinary-user portfolio valuation/history, financial accounting, Indian swing planning, analyst models/training, prospective evidence, data stories/UX, provider rights/open data, identity/audit/deletion, runtime/setup, testing/release, free software/future hosting and delivery management.
 
 The catalog was merged in [PR #208](https://github.com/aaron-seq/Roneira-AI-HIFI/pull/208). No named human acceptance has been recorded.
 

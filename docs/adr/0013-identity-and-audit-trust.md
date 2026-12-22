@@ -30,7 +30,7 @@ Cover account switch/logout and in-flight reads/writes, unauthorized audit inser
 
 ## Sources
 
-- [docs/reviews/2026-10-20-reliability.md](../../docs/reviews/2026-10-20-reliability.md)
+- [Reliability review, 2026-10-20](https://github.com/aaron-seq/Roneira-AI-HIFI/blob/2cdb26d/docs/reviews/2026-10-20-reliability.md) (removed later; this link keeps the last version)
 - [src/app/api/audit-log/route.ts](../../src/app/api/audit-log/route.ts)
 - [supabase/migrations/014_trusted_audit_writes.sql](../../supabase/migrations/014_trusted_audit_writes.sql)
 
