@@ -21,6 +21,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { requestErrorCopy } from "@/lib/client/fetch-json";
 import { useStockSearch } from "@/lib/hooks/use-prediction";
 import { useWatchlist } from "@/lib/hooks/use-watchlist";
+import { exchangeLabel } from "@/lib/market/constants";
 import { cn, formatPercent, formatPrice, getPriceColor } from "@/lib/utils";
 
 export default function WatchlistPage() {
@@ -204,7 +205,7 @@ export default function WatchlistPage() {
                                   color: "var(--color-text-muted)",
                                 }}
                               >
-                                {stock.exchange}
+                                {exchangeLabel(stock.exchange)}
                               </span>
                             </div>
                             <p className="text-[11px]" style={{ color: "var(--color-text-muted)" }}>

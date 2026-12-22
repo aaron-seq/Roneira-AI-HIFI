@@ -84,6 +84,19 @@ describe("portfolio editor and recovery", () => {
     await waitFor(() => expect(dialog.hasAttribute("open")).toBe(false));
   });
 
+  it("shows a US search result as US but saves the exchange the database accepts", async () => {
+    mock.search.mockReturnValue({ data: { results: [{ symbol: "IBM", name: "IBM", exchange: "NASDAQ" }] }, isLoading: false, isError: false });
+    render(<PortfolioPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Add Holding" }));
+    const dialog = screen.getByRole("dialog", { name: "Add Holding" });
+    fireEvent.click(within(dialog).getByRole("button", { name: /IBM.*US$/ }));
+    for (const [label, value] of [["Quantity", "1"], ["Average buy price", "200"]]) {
+      fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
+    }
+    fireEvent.submit(dialog.querySelector("form")!);
+    await waitFor(() => expect(mock.upsert).toHaveBeenCalledWith(expect.objectContaining({ ticker: "IBM", exchange: "NASDAQ" })));
+  });
+
   it("keeps an invalid zero-quantity holding out of the mutation", () => {
     render(<PortfolioPage />); fireEvent.click(screen.getByRole("button", { name: "Add Holding" }));
     const dialog = screen.getByRole("dialog", { name: "Add Holding" });
@@ -111,6 +124,13 @@ describe("watchlist dialogs and action errors", () => {
     expect(screen.getByText("Quote unavailable")).toBeTruthy();
     expect(screen.getByLabelText("Change unavailable")).toBeTruthy();
     expect(screen.queryByText("0.00")).toBeNull();
+  });
+  it("shows a saved NASDAQ row as US, because the exchange came from search", () => {
+    const result = watchlistResult();
+    mock.watchlist.mockReturnValue({ ...result, rows: [{ ...result.rows[0], ticker: "IBM", exchange: "NASDAQ" }] });
+    render(<WatchlistPage />);
+    expect(screen.getByText("US")).toBeTruthy();
+    expect(screen.queryByText("NASDAQ")).toBeNull();
   });
   it("names and focuses stock search and shows failed additions inside its dialog", async () => {
     mock.add.mockRejectedValue(new Error("Could not add this stock."));

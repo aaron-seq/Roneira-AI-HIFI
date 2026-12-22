@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useLiveQuotes } from "@/lib/hooks/use-live-market";
+import { currencyOf } from "@/lib/market/constants";
 import type { MarketQuote } from "@/lib/market/types";
 import { summarisePortfolio, type Currency } from "@/lib/portfolio/summary";
 import { useAppStore } from "@/lib/stores/app-store";
@@ -74,10 +75,7 @@ export function usePortfolio() {
     ])
   );
   const base: Currency = useAppStore((state) =>
-    state.user?.preferences.defaultMarket === "NASDAQ" ||
-    state.user?.preferences.defaultMarket === "NYSE"
-      ? "USD"
-      : "INR"
+    state.user ? currencyOf(state.user.preferences.defaultMarket) : "INR"
   );
   const summary = summarisePortfolio(
     holdings,

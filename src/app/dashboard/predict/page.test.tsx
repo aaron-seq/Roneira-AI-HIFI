@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PredictPage from "./page";
 import type { PredictionResult } from "@/lib/market/types";
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("ticker=TCS.NS") }));
+const params = vi.hoisted(() => ({ ticker: "TCS.NS" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(params) }));
 vi.mock("@/components/charts/PredictionChart", () => ({ PredictionChart: ({ horizonSessions }: { horizonSessions: number }) => <p>History reference levels: {horizonSessions} sessions</p> }));
 vi.mock("@/components/prediction/CompetitorTable", () => ({ CompetitorTable: () => null }));
 
@@ -25,7 +26,7 @@ function renderPage() {
 // Framer Motion restores scroll positions while measuring layout; jsdom has no
 // scrolling implementation. Browser validation covers the actual layout.
 beforeEach(() => vi.stubGlobal("scrollTo", vi.fn()));
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); params.ticker = "TCS.NS"; });
 
 describe("Prediction request and result states", () => {
   it("announces pending work, then shows the actual session unit and heuristic limits", async () => {
@@ -48,6 +49,18 @@ describe("Prediction request and result states", () => {
     expect(screen.getByText(/artifacts trained for another horizon are excluded/)).toBeTruthy();
     expect(screen.getByText("History reference levels: 30 sessions")).toBeTruthy();
     expect(JSON.parse(fetch.mock.calls[0][1]?.body as string)).toEqual({ ticker: "TCS.NS", timeframe: "1month", model_type: "ENSEMBLE" });
+  });
+
+  it.each([
+    ["TCS.BO", "BSE", "BSE"],
+    ["AAPL", "NASDAQ", "US"],
+  ])("shows a %s result inferred as %s with the exchange %s", async (ticker, exchange, shown) => {
+    params.ticker = ticker;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ ...result, ticker, exchange }), { status: 200 })));
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "ANALYZE" }));
+    const heading = await screen.findByRole("heading", { name: ticker });
+    expect(heading.nextElementSibling?.textContent).toBe(shown);
   });
 
   it("handles failed requests with an accessible retry instead of developer diagnostics", async () => {

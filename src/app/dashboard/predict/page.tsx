@@ -19,6 +19,7 @@ import { SignalMeter } from "@/components/prediction/SignalMeter";
 import { PredictionSkeleton } from "@/components/ui/Skeletons";
 import { requestErrorCopy } from "@/lib/client/fetch-json";
 import { usePredictionMutation } from "@/lib/hooks/use-prediction";
+import { exchangeLabel } from "@/lib/market/constants";
 import { getTimeframeDays } from "@/lib/market/timeframe";
 import { cn, formatPercent, formatPrice, getPriceColor } from "@/lib/utils";
 
@@ -78,7 +79,6 @@ function PredictPageContent() {
       ? {
           symbol: presetTicker,
           name: presetTicker,
-          exchange: presetTicker.endsWith(".NS") ? "NSE" : "NASDAQ",
         }
       : null
   );
@@ -264,7 +264,7 @@ function PredictPageContent() {
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="ticker text-sm">{result.ticker}</h3>
                           <span className="rounded px-1.5 py-0.5 text-[9px] font-bold" style={{ background: "var(--color-surface-offset)", color: "var(--color-text-faint)" }}>
-                            {result.exchange}
+                            {exchangeLabel(result.exchange)}
                           </span>
                           <span className="rounded px-1.5 py-0.5 text-[9px] font-bold" style={{ background: "var(--color-brass-dim)", color: "var(--color-brass-bright)", border: "1px solid rgba(200,146,47,0.3)" }}>
                             {modelName(result.model_used)}
@@ -479,7 +479,6 @@ function PredictPageContent() {
                   setSelectedStock({
                     symbol: ticker,
                     name: ticker,
-                    exchange: ticker.endsWith(".NS") ? "NSE" : "NASDAQ",
                   })
                 }
                 className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors hover:bg-white/5"

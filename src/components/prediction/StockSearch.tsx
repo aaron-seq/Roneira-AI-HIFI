@@ -4,11 +4,11 @@ import { useDeferredValue, useId, useState } from "react";
 import { Search } from "lucide-react";
 import { requestErrorCopy } from "@/lib/client/fetch-json";
 import { useStockSearch } from "@/lib/hooks/use-prediction";
+import { exchangeLabel } from "@/lib/market/constants";
 
 export interface StockOption {
   symbol: string;
   name: string;
-  exchange: string;
 }
 
 export function StockSearch({
@@ -109,7 +109,7 @@ export function StockSearch({
                   <p className="ticker truncate text-xs">{stock.symbol}</p>
                   <p className="truncate text-[11px]" style={{ color: "var(--color-text-muted)" }}>{stock.name}</p>
                 </div>
-                <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold" style={{ background: "var(--color-surface-offset)", color: "var(--color-text-muted)" }}>{stock.exchange}</span>
+                <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold" style={{ background: "var(--color-surface-offset)", color: "var(--color-text-muted)" }}>{exchangeLabel(stock.exchange)}</span>
               </li>
             ))}
           </ul>

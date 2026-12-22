@@ -23,6 +23,7 @@ import { usePortfolio } from "@/lib/hooks/use-portfolio";
 import { requestErrorCopy } from "@/lib/client/fetch-json";
 import { useStockSearch } from "@/lib/hooks/use-prediction";
 import { buildPortfolioStories } from "@/lib/insights/stories";
+import { exchangeLabel } from "@/lib/market/constants";
 import { cn, formatCurrency, formatPercent, getPriceColor } from "@/lib/utils";
 
 // The schema's CHECK constraint allows exactly these; a free-text field let
@@ -407,7 +408,7 @@ export default function PortfolioPage() {
                       <td className="px-4 py-3 text-right font-mono text-xs" data-financial style={{ color: "var(--color-text-primary)" }}>
                         {row.currentValue !== null ? nativeCompact(row.currentValue) : missing}
                       </td>
-                      <td className={cn("px-4 py-3 text-right font-mono text-xs font-semibold", row.pnl !== null ? getPriceColor(row.pnl) : "")} data-financial>
+                      <td className={cn("whitespace-nowrap px-4 py-3 text-right font-mono text-xs font-semibold", row.pnl !== null ? getPriceColor(row.pnl) : "")} data-financial>
                         {row.pnl !== null ? `${row.pnl >= 0 ? "+" : ""}${nativeCompact(row.pnl)}` : missing}
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -523,7 +524,7 @@ export default function PortfolioPage() {
                         </p>
                       </div>
                       <span className="text-[10px]" style={{ color: "var(--color-text-faint)" }}>
-                        {result.exchange}
+                        {exchangeLabel(result.exchange)}
                       </span>
                     </button>
                   ))}

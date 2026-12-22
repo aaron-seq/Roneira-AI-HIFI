@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Search } from "lucide-react";
 import { TableSkeleton } from "@/components/ui/Skeletons";
+import { requestErrorCopy } from "@/lib/client/fetch-json";
 import { useStockScreener } from "@/lib/hooks/use-live-market";
 import type { ScreenerRow } from "@/lib/market/types";
 import { cn } from "@/lib/utils";
@@ -51,7 +52,8 @@ const rowVariants = {
 
 export default function ScreenerPage() {
   const router = useRouter();
-  const { data, isLoading, isError } = useStockScreener();
+  const { data, isLoading, isError, isFetching, error, refetch } = useStockScreener();
+  const failure = requestErrorCopy(error, "Screener data could not be loaded. Retry to load the stock list.");
   const [tab, setTab] = useState<TabKey>("all");
   const [search, setSearch] = useState("");
 
@@ -138,9 +140,9 @@ export default function ScreenerPage() {
       )}
 
       {isError && (
-        <div className="card p-6 text-sm" style={{ color: "var(--color-loss)" }}>
-          Couldn&apos;t load screener data. The ML service may be cold-starting a live fetch
-          across 42 tickers, which can take up to a minute the first time — try again shortly.
+        <div role="alert" className="card p-6">
+          <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>{failure.message}</p>
+          {failure.retry && <button onClick={() => refetch()} disabled={isFetching} className="mt-3 rounded-lg border px-3 py-2 text-sm">Retry screener</button>}
         </div>
       )}
 

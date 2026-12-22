@@ -1,11 +1,7 @@
+import { currencyOf } from "@/lib/market/constants";
 import type { MarketQuote } from "@/lib/market/types";
 
 export type Currency = "INR" | "USD";
-
-/** Holdings carry an exchange, not a currency; the schema allows only these four. */
-export function currencyOf(exchange: string): Currency {
-  return exchange === "NSE" || exchange === "BSE" ? "INR" : "USD";
-}
 
 export interface HoldingInput {
   id: string;

@@ -7,10 +7,9 @@ import { useQuoteHistory } from "@/lib/hooks/use-live-market";
 import { toChartTime } from "@/components/charts/PredictionChart";
 import { formatPercent, formatPrice, getPriceColor } from "@/lib/utils";
 
-// getTickerCurrency() only recognises the .NS/.BO equity suffix, not index
-// symbols like ^NSEI -- so currency is declared per-symbol here instead of
-// inferred from the ticker string, the same way MarketQuote.currency is
-// sourced from static config rather than guessed client-side.
+// Currency is declared per symbol here instead of inferred from the ticker
+// string, the same way MarketQuote.currency is sourced from static config
+// rather than guessed client-side.
 const SYMBOLS = [
   { symbol: "^NSEI", label: "NIFTY 50", currency: "INR" },
   { symbol: "^GSPC", label: "S&P 500", currency: "USD" },

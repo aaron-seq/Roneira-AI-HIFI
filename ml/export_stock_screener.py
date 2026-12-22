@@ -67,7 +67,6 @@ def fetch_row(ticker: str, tier: str) -> dict:
     row: dict = {"ticker": ticker, "tier": tier}
     row.update({field: info.get(field) for field in FUNDAMENTAL_FIELDS})
     row["technical_signal"] = None
-    row["technical_signal_reason"] = None
 
     try:
         history = yf.Ticker(ticker).history(period="6mo")
@@ -76,9 +75,7 @@ def fetch_row(ticker: str, tier: str) -> dict:
         if len(history) >= 30:
             analysis = TechnicalAnalyzer().analyze(history, horizon_days=30)
             # A fallback's HOLD is a placeholder, not a signal (as for predictions in #192).
-            if analysis.get("fallback"):
-                row["technical_signal_reason"] = analysis.get("fallback_reason")
-            else:
+            if not analysis.get("fallback"):
                 row["technical_signal"] = analysis["short_term_signal"]["signal"]
     except Exception as exc:
         logger.warning("Technical signal failed for %s: %s", ticker, exc)
@@ -146,7 +143,7 @@ def export(df: pd.DataFrame) -> Path:
         "Blank cells mean Yahoo does not report that field for that ticker (common for smaller caps) -- not zero.",
         "revenueGrowth / earningsGrowth / profitMargins / returnOnEquity are fractional (0.15 = 15%).",
         "dividendYield's unit depends on Yahoo's current convention for that field -- verify against the company's own filings before relying on it.",
-        "Technical Signal is from a rule-based indicator engine (RSI/MACD/Bollinger/EMA/Stochastic/ADX), evaluated live -- not the LSTM/GAN prediction models, which have no measured edge (see ARCHITECTURE.md).",
+        "Technical Signal is from a rule-based indicator engine (RSI/MACD/Bollinger/EMA/Stochastic/ADX), evaluated live -- not the LSTM/GAN prediction models, which have no measured edge (see ARCHITECTURE.md). Blank means it could not be calculated.",
         "Ticker universe is a starter list of established names per tier, not a snapshot of official NSE index membership.",
     ]})
 
