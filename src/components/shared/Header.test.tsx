@@ -21,12 +21,13 @@ describe("header keyboard and account feedback", () => {
     vi.clearAllMocks();
     mock.signOut.mockResolvedValue({ error: null });
     mock.notifications.isError = false;
+    mock.notifications.unread = 1;
     useAppStore.setState({ mobileSidebarOpen: false, user: {
       id: "alice", username: "alice", full_name: "Alice", email: "alice@example.test",
       role: "user", avatar_url: null, preferences: DEFAULT_USER_PREFERENCES,
     } });
   });
-  afterEach(() => { cleanup(); useAppStore.setState({ user: null, mobileSidebarOpen: false }); });
+  afterEach(() => { cleanup(); useAppStore.setState({ user: null, retryProfile: null, mobileSidebarOpen: false }); });
 
   it("opens the account menu at either end, supports arrows and restores focus on Escape", () => {
     render(<Header />);
@@ -69,6 +70,19 @@ describe("header keyboard and account feedback", () => {
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(bell);
+  });
+
+  it("does not claim there are no alerts when the profile failed to load", () => {
+    const retryProfile = vi.fn(async () => undefined);
+    mock.notifications.unread = 0;
+    useAppStore.setState({ user: null, retryProfile });
+    render(<Header />);
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    expect(screen.getByRole("alert").textContent).toContain("Could not load notifications");
+    expect(screen.queryByText(/No alerts yet/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retryProfile).toHaveBeenCalledOnce();
+    expect(mock.refetch).not.toHaveBeenCalled();
   });
 
   it("exposes failed notification loading and a retry action", () => {

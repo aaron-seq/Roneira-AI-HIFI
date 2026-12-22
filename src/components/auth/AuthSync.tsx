@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
@@ -70,22 +71,36 @@ function toUserPreferences(value: unknown): UserPreferences {
   };
 }
 
+/** Null means signed out. Throws when the account or its stored row could not be read. */
 async function fetchUserProfile(): Promise<UserProfile | null> {
   const supabase = createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
 
+  if (isAuthRetryableFetchError(authError)) throw authError;
   if (!user) {
     return null;
   }
 
-  const { data: profile } = await supabase
-    .from("users")
-    .select("id, username, full_name, email, role, avatar_url, preferences")
-    .eq("id", user.id)
-    .maybeSingle();
+  let profile;
+  try {
+    const { data, error } = await supabase
+      .from("users")
+      .select("id, username, full_name, email, role, avatar_url, preferences")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (error) throw error;
+    profile = data;
+  } catch (error) {
+    // A failed refresh does not invalidate what this same account already loaded.
+    const loaded = useAppStore.getState().user;
+    if (loaded?.id === user.id) return loaded;
+    throw error;
+  }
 
+  // Only an account with no stored row falls back to its sign-up details.
   const preferences = toUserPreferences(profile?.preferences ?? user.user_metadata);
 
   return {
@@ -132,14 +147,17 @@ export function AuthSync() {
       try {
         profile = await fetchUserProfile();
       } catch {
-        if (active && requestGeneration === generation) clearIdentity();
+        if (active && requestGeneration === generation) {
+          clearIdentity();
+          useAppStore.setState({ retryProfile: hydrateUser });
+        }
         return;
       }
       // An older profile request must never restore an account after logout
       // or overwrite a newer account's hydration.
       if (!active || requestGeneration !== generation) return;
       if (useAppStore.getState().user?.id !== profile?.id) clearAuthQueries();
-      setUser(profile);
+      useAppStore.setState({ user: profile, retryProfile: null });
       if (profile) {
         setTheme(profile.preferences.theme);
       }
