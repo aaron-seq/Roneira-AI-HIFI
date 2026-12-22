@@ -53,6 +53,9 @@ interface AppState {
   // User
   user: UserProfile | null;
   setUser: (user: UserProfile | null) => void;
+  // True until AuthSync knows who is signed in. `user` is null then too, so
+  // null means signed out only once this is false.
+  profilePending: boolean;
   // Set by AuthSync while the profile request has failed. `user` is null then
   // too, but nobody signed out and the stored profile is unknown.
   retryProfile: (() => Promise<void>) | null;
@@ -107,6 +110,7 @@ export const useAppStore = create<AppState>((set) => ({
   // User
   user: null,
   setUser: (user) => set({ user }),
+  profilePending: true,
   retryProfile: null,
   authCacheEpoch: 0,
   advanceAuthCacheEpoch: () => set((state) => ({ authCacheEpoch: state.authCacheEpoch + 1 })),

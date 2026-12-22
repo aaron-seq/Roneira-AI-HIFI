@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/shared/Sidebar";
 import { Header } from "@/components/shared/Header";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { CardGridSkeleton, TableSkeleton } from "@/components/ui/Skeletons";
 import { useAppStore } from "@/lib/stores/app-store";
 import { useTransition, type ReactNode } from "react";
 
@@ -41,6 +42,15 @@ function ProfileLoadError({ retry }: { retry: () => Promise<void> }) {
   );
 }
 
+function AccountLoading() {
+  return (
+    <div className="space-y-6" role="status" aria-label="Loading your account" aria-busy="true">
+      <CardGridSkeleton />
+      <TableSkeleton />
+    </div>
+  );
+}
+
 export default function DashboardLayout({
   children,
 }: {
@@ -49,6 +59,8 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const sidebarCollapsed = useAppStore((s) => s.sidebarCollapsed);
   const retryProfile = useAppStore((s) => s.retryProfile);
+  const profilePending = useAppStore((s) => s.profilePending);
+  const accountPage = ACCOUNT_PAGES.test(pathname);
   const reducedMotion = useReducedMotion();
 
   return (
@@ -87,7 +99,7 @@ export default function DashboardLayout({
                 className="min-w-0 p-4 sm:p-6"
               >
                 {retryProfile && <ProfileLoadError retry={retryProfile} />}
-                {!(retryProfile && ACCOUNT_PAGES.test(pathname)) && children}
+                {accountPage && retryProfile ? null : accountPage && profilePending ? <AccountLoading /> : children}
               </motion.div>
             </AnimatePresence>
           </ErrorBoundary>
