@@ -1,0 +1,9 @@
+# Blank issues stay on: CONTRIBUTING.md sends general questions here.
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/aaron-seq/Roneira-AI-HIFI/blob/main/docs/security/THREAT-MODEL.md
+    about: Do not describe a vulnerability in a public issue. Ask the repository owner for a private route first.
+  - name: Setup or deployment help
+    url: https://github.com/aaron-seq/Roneira-AI-HIFI/blob/main/DEPLOYMENT.md#troubleshooting
+    about: Fixes for common local and hosted setup errors.
