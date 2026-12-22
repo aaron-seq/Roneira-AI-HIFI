@@ -121,13 +121,12 @@ Community leaders and project maintainers are responsible for:
 - Email: aaronsequeira12@gmail.com
 - Direct message to project maintainers
 - GitHub Issues (for non-sensitive matters)
-- Anonymous reporting through GitHub discussions
 
 **What to Include**
 - Description of the incident, including date and time
 - Names of individuals involved (if known)
 - Any relevant screenshots, links, or documentation
-- Your contact information (unless reporting anonymously)
+- Your contact information
 - Any additional context that might be helpful
 
 ## Scope
@@ -213,9 +212,8 @@ Any individual subject to enforcement action has the right to appeal the decisio
 ### Support and Assistance
 
 **Technical Mentorship**
-- New contributors can request mentorship through GitHub discussions
+- New contributors can ask for help in a GitHub issue
 - Senior developers are available for technical guidance
-- Regular community Q&A sessions in project discussions
 
 **Conflict Resolution**
 - Mediation services available for resolving technical or interpersonal conflicts
@@ -263,11 +261,9 @@ Additional inspiration derived from:
 **Primary Contact**: aaronsequeira12@gmail.com  
 **Project Maintainer**: Aaron Sequeira
 
-**GitHub Discussions**: For community questions and anonymous reporting
-
 ---
 
 *This Code of Conduct is a living document that evolves with our community. We encourage all members to contribute to its continuous improvement through feedback and suggestions.*
 
-**Last Updated**: November 2024  
+**Last Updated**: December 2026  
 **Version**: 2.1
