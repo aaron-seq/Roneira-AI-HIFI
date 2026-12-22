@@ -408,7 +408,7 @@ export default function PortfolioPage() {
                       <td className="px-4 py-3 text-right font-mono text-xs" data-financial style={{ color: "var(--color-text-primary)" }}>
                         {row.currentValue !== null ? nativeCompact(row.currentValue) : missing}
                       </td>
-                      <td className={cn("px-4 py-3 text-right font-mono text-xs font-semibold", row.pnl !== null ? getPriceColor(row.pnl) : "")} data-financial>
+                      <td className={cn("whitespace-nowrap px-4 py-3 text-right font-mono text-xs font-semibold", row.pnl !== null ? getPriceColor(row.pnl) : "")} data-financial>
                         {row.pnl !== null ? `${row.pnl >= 0 ? "+" : ""}${nativeCompact(row.pnl)}` : missing}
                       </td>
                       <td className="px-4 py-3 text-right">
