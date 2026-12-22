@@ -1,55 +1,54 @@
 # Roneira AI HIFI
 
-An open-source workspace for understanding a personal stock portfolio and researching stock forecasts across different trading-session horizons.
+[![CI](https://github.com/aaron-seq/Roneira-AI-HIFI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aaron-seq/Roneira-AI-HIFI/actions/workflows/ci.yml)
 
-For portfolio owners, the goal is to make three questions clear: **What is my portfolio worth? Which holdings are gaining or losing? How has its recorded value changed?** Analysts can inspect model estimates, underlying methods and measured limitations alongside market data.
+Track your Indian and US stocks in one portfolio, and research price forecasts that show how they were made and where they fall short.
 
-**Free to use and contribute to. No subscription or license-fee flow is implemented.** The software uses the [MIT license](LICENSE). Market-data permissions and private account data are separate from the software license.
+**[Open the app](https://roneira-ai-hifi.vercel.app)** · [Run it locally](#getting-started) · [How the models work](#how-the-models-work) · [Contribute](CONTRIBUTING.md)
 
-[Architecture](ARCHITECTURE.md) · [Decision records and review queue](docs/adr/README.md) · [Model guide](ml/MODELS.md) · [Contributing](CONTRIBUTING.md) · [Deployment](DEPLOYMENT.md) · [Issues](https://github.com/aaron-seq/Roneira-AI-HIFI/issues) · [Product plan and PRDs](docs/product/README.md) · [Data project](data/README.md)
+![Portfolio page showing total value, unrealized profit, today's change, and a 60-day chart of value against cost](docs/images/portfolio.jpg)
+
+*Sample data. Prices are invented.*
+
+Roneira is free and open source under the [MIT license](LICENSE). It tracks holdings but never places orders, and nothing it shows is investment advice.
 
 ## What you can do
 
-| Workflow | Available behavior | What the figures mean |
-|---|---|---|
-| Maintain holdings | Add, edit and remove Indian and US stock positions | Tracking only; no broker orders are placed |
-| Understand current value | Per-position and total marked value, cost basis, unrealized profit/loss, allocation and concentration | Totals cover the priced, convertible book; missing quotes, invalid inputs and unavailable FX are disclosed |
-| Follow portfolio history | Save server-calculated daily value/cost/P&L captures and inspect a history chart and exact values | Recorded observations from the first capture, one per UTC day and currency. There is no unattended daily capture. Value changes are not cash-flow-adjusted returns. See the [history contract](docs/portfolio-history.md) |
-| Understand markets | Regional-index movement, stock movers and market/portfolio insight stories | A configured sample, with provider and exchange-session provenance; overlapping indices do not establish whole-market breadth |
-| Research a stock | Compare a selected method and session horizon, features, compatible members and unavailable results | Forecasts are research estimates, not probabilities or assured trading outcomes |
-| Monitor and review | Watchlists, in-app price alerts, saved prediction records and account audit events | Alerts require the configured cron workflow; quote freshness depends on the source |
+| Task | What you get |
+|---|---|
+| Track holdings | Add, edit and remove Indian and US positions |
+| See what they are worth | Value, cost, unrealized profit and loss, sector allocation and concentration, in INR or USD. A holding without a usable price or exchange rate is left out of the total and named |
+| Follow the total over time | One saved value per day that you open the portfolio. Deposits and withdrawals are not removed, so a change in value is not a return ([how history works](docs/portfolio-history.md)) |
+| Watch markets | Indian, US and European indices, top movers among a fixed list of stocks, commodities, currencies, a stock screener, and headlines tagged by keyword |
+| Research a forecast | Compare six methods over 1 to 400 trading sessions, with the inputs, the methods that were unavailable, and the known limits |
+| Get alerts | A watchlist with in-app price alerts. A self-hosted copy needs the [scheduled job](DEPLOYMENT.md) for these |
+| Review your activity | A log of sign-ins and changes to your account that cannot be edited |
+
+![Holdings table with quantity, average price, latest price, and profit or loss for six stocks, above a sector allocation bar](docs/images/holdings.jpg)
+
+*Sample data. Prices are invented.*
 
 ## How the models work
 
-There are six methods: Random Forest, two sequence-artifact slots named `LSTM` and `GAN`, Technical rules, PVD Momentum rules and an equal-weight Ensemble. `LSTM` and `GAN` are API compatibility names. Both are XGBoost regressors, not recurrent or generative neural networks. `GAN` is not an Ensemble member. The [model guide](ml/MODELS.md) describes each method, its training and its limits.
+There are six methods: Random Forest, LSTM, GAN, Technical rules, PVD Momentum rules, and an Ensemble of the others except GAN. The [model guide](ml/MODELS.md) describes each one.
 
-- Horizons count observed trading sessions. The aliases `tomorrow`, `1week`, `1month`, `3month`, `6month`, `1year` and `1year_plus` mean 1, 7, 30, 90, 180, 365 and 400 sessions. They are not calendar conversions.
-- The shipped sequence artifacts support only 30 sessions. The stored calendar `target_date` is not a verified exchange-session outcome date.
-- Model scores are heuristics, not the probability of a gain. There is no supported claim of 90% accuracy.
-- On their held-out data, the shipped 30-session artifacts did worse than predicting no change ([metrics](ml/MODELS.md#shipped-artifact-assessment)).
-- The [2026-10-19 study](ml/research/results-2026-10-19.md) tested 7/30/90/180-session candidates on six selected stocks and promoted none. Historical replay is not a prospective or net trading result.
-- Load only trusted, reviewed model artifacts. Serialized Python model files can run code when loaded.
+- **They have not shown an edge.** On held-out data, the shipped 30-session models did worse than predicting no change ([results](ml/MODELS.md#shipped-artifact-assessment)). A [later study](ml/research/results-2026-10-19.md) of six stocks did not find a model worth promoting either.
+- **LSTM and GAN are old names.** Both are gradient-boosted regressors (XGBoost), not neural networks.
+- **A model score is a heuristic**, not the probability of a gain.
+- **Horizons count trading sessions**, not calendar days. The LSTM and GAN models support only 30 sessions.
+- **Load only model files you trust.** Serialized Python models can run code when loaded.
 
-## Data rights and project tracking
+## How it is built
 
-Quotes, news, raw histories and derived artifacts have their own rights, separate from the MIT license. An API key or free access does not grant display, redistribution or commercial permission. The [market-data PRD](docs/product/market-data-prd.md) lists provider terms. The [hosting PRD](docs/product/open-source-hosting-prd.md) sets the gates for any paid hosting. The [data project](data/README.md) holds dataset metadata, synthetic fixtures and validators; raw provider data stays in ignored local caches.
-
-Current work is tracked in [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5) and [Project #16](https://github.com/users/aaron-seq/projects/16). The [PRDs](docs/product/README.md) and [ADRs](docs/adr/README.md) record requirements and decisions. The [project status](docs/product/PROJECT-STATUS.md) is where to resume work, and the [threat model](docs/security/THREAT-MODEL.md) covers trust boundaries and known security gaps. Issue #189, milestones M1–M4 and the [dated delivery audit](docs/product/delivery-audit-2026-10-21.md) are historical records.
-
-## Architecture & technology stack
-
-Next.js 16/React 19 serves the web app and API routes on Vercel. FastAPI,
-scikit-learn and XGBoost run in `ml/`, with Railway/Render deployment recipes.
-Supabase provides Auth and private PostgreSQL data under RLS. TanStack Query
-handles server data; Zustand handles UI state. See
-[Architecture](ARCHITECTURE.md) for the repository layout, flows and trust boundaries and
-[Deployment](DEPLOYMENT.md) for actual host URL/token binding and cold-start limits.
+Next.js 16 and React 19 serve the web app and its API routes. A FastAPI service in `ml/` runs the models. Supabase provides sign-in and a Postgres database in which each user can read only their own private records. [Architecture](ARCHITECTURE.md) covers the repository layout, data flow and trust boundaries.
 
 ## Getting started
 
 Use Node **22.12 or newer**, npm 9 or newer and **Python 3.11**. Python 3.11 matches the tested ML runtime. Docker is needed for local Supabase; a deliberately configured hosted development project is an alternative (see [CONTRIBUTING.md](CONTRIBUTING.md#development-setup)).
 
 ```bash
+git clone https://github.com/aaron-seq/Roneira-AI-HIFI.git
+cd Roneira-AI-HIFI
 npm ci
 python3.11 -m venv .venv
 source .venv/bin/activate
@@ -133,8 +132,12 @@ SQL regression instructions are in [supabase/tests/README.md](supabase/tests/REA
 
 ## Contributing and known limits
 
-Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [issue tracker](https://github.com/aaron-seq/Roneira-AI-HIFI/issues). Changes should include focused financial/security regressions and reproducible evidence. Never submit credentials, private portfolios or provider data without redistribution rights. Do not improve reported accuracy by excluding hard outcomes, shuffling temporal splits or tuning on the final test period.
+New here? Pick a [good first issue](https://github.com/aaron-seq/Roneira-AI-HIFI/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and read [CONTRIBUTING.md](CONTRIBUTING.md). Current work is in [Milestone M5](https://github.com/aaron-seq/Roneira-AI-HIFI/milestone/5) and the [project status](docs/product/PROJECT-STATUS.md). The [product plan](docs/product/README.md) and [decision records](docs/adr/README.md) explain what is planned and why.
 
-Not implemented: transaction-aware accounting and attribution, exchange-session forecast dates, an account erasure/retention policy, risk budgeting, calibrated probabilities, reliable prediction intervals and automated portfolio management. The earlier follow-up issues ([#147](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/147), [#157](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/157), [#196](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/196), [#149](https://github.com/aaron-seq/Roneira-AI-HIFI/issues/149)) were archived on 2026-10-27. The [reliability review](docs/reviews/2026-10-20-reliability.md) records the public-query recovery, rule-failure, Redis and audit-write refinements.
+**Not implemented:** realized gains and other transaction accounting, forecast dates tied to exchange calendars, an account-deletion and retention policy, risk budgeting, calibrated probabilities, prediction intervals and automated portfolio management.
 
-[Architecture](ARCHITECTURE.md), [deployment guidance](DEPLOYMENT.md), [model behavior](ml/MODELS.md), [data-story calculations](docs/data-stories-2026-10-13.md) and [ADRs](docs/adr) provide deeper context. Published screenshots and research numbers describe their recorded dates, rather than a live service guarantee.
+**Data rights:** the MIT license covers the code. Quotes, news and price histories belong to their providers, and an API key does not grant the right to redistribute them. See the [market-data requirements](docs/product/market-data-prd.md) and the [data project](data/README.md). Never submit credentials, private portfolios or restricted provider data.
+
+**Security:** the [threat model](docs/security/THREAT-MODEL.md) lists known gaps. Do not report a vulnerability in a public issue; ask the repository owner for a private route.
+
+More detail: [deployment](DEPLOYMENT.md), [how market and portfolio insights are calculated](docs/data-stories-2026-10-13.md), [reliability review](docs/reviews/2026-10-20-reliability.md).
