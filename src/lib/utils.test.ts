@@ -5,8 +5,6 @@ import {
   formatPrice,
   getPriceColor,
   getSignalBadgeClass,
-  isIndianTicker,
-  getTickerCurrency,
 } from "@/lib/utils";
 
 describe("cn", () => {
@@ -117,21 +115,5 @@ describe("getSignalBadgeClass", () => {
     expect(
       getSignalBadgeClass("UNKNOWN" as Parameters<typeof getSignalBadgeClass>[0])
     ).toBe("badge-hold");
-  });
-});
-
-describe("isIndianTicker / getTickerCurrency", () => {
-  it("recognises NSE and BSE suffixes", () => {
-    expect(isIndianTicker("RELIANCE.NS")).toBe(true);
-    expect(isIndianTicker("TCS.BO")).toBe(true);
-  });
-
-  it("treats plain US tickers as non-Indian", () => {
-    expect(isIndianTicker("AAPL")).toBe(false);
-  });
-
-  it("derives the currency from the ticker suffix", () => {
-    expect(getTickerCurrency("RELIANCE.NS")).toBe("INR");
-    expect(getTickerCurrency("AAPL")).toBe("USD");
   });
 });

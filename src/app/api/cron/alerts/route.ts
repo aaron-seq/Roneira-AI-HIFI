@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { dueAlerts, marketOf, marketSessionDate, type ArmedAlert, type Market } from "@/lib/alerts/evaluate";
-import { createSymbolConfig } from "@/lib/market/constants";
+import { dueAlerts, marketSessionDate, type ArmedAlert } from "@/lib/alerts/evaluate";
+import { createSymbolConfig, marketOf, type Market } from "@/lib/market/constants";
 import { getNormalizedQuotes } from "@/lib/server/market";
 import { mlServiceErrorResponse } from "@/lib/server/ml";
 import type { MarketQuote } from "@/lib/market/types";

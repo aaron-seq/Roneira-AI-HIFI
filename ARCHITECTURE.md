@@ -171,7 +171,7 @@ Quote failures stop alert delivery and portfolio capture before their writes.
 - **Finnhub** — symbol search, with Alpha Vantage as fallback. Results are deduplicated by
   symbol; providers return the same ticker under several descriptions. Only NSE, BSE and US
   listings are kept. The providers do not say which US exchange a stock trades on, so every
-  US result is labelled NASDAQ. When no provider answers, the route returns 502
+  US result is stored as NASDAQ and shown as "US". When no provider answers, the route returns 502
   (`SEARCH_UNAVAILABLE`), or 503 (`SEARCH_NOT_CONFIGURED`) without keys.
 - **NewsAPI** — headlines, classified for sentiment in `src/lib/news/classify.ts`. Without a
   key the route returns 503 (`NEWS_NOT_CONFIGURED`).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueAlerts, marketOf, marketSessionDate, sessionRange, type ArmedAlert } from "./evaluate";
+import { dueAlerts, marketSessionDate, sessionRange, type ArmedAlert } from "./evaluate";
 
 const now = new Date("2026-10-09T11:00:00Z");
 const session = { timestamp: null, sessionDate: "2026-10-09", sessionTimezone: "Asia/Kolkata" };
@@ -96,12 +96,5 @@ describe("price alert evaluation", () => {
     expect(dueAlerts([armed], new Map([["TCS.NS", quote]]), 20, now)).toHaveLength(0);
     expect(dueAlerts([armed], new Map([["TCS.NS", { ...quote, price: 3500 }]]), 20, now)).toHaveLength(1);
     expect(dueAlerts([armed], new Map([["TCS.NS", { ...quote, price: 3500, timestamp: "2026-10-09T03:00:00Z" }]]), 20, now)).toHaveLength(0);
-  });
-
-  it("maps exchanges to the market whose close triggers the run", () => {
-    expect(marketOf("NSE")).toBe("india");
-    expect(marketOf("BSE")).toBe("india");
-    expect(marketOf("NASDAQ")).toBe("us");
-    expect(marketOf("NYSE")).toBe("us");
   });
 });

@@ -58,13 +58,3 @@ export function getSignalBadgeClass(
   };
   return map[signal] || "badge-hold";
 }
-
-/** Determine if a ticker is Indian stock */
-export function isIndianTicker(ticker: string): boolean {
-  return ticker.endsWith(".NS") || ticker.endsWith(".BO");
-}
-
-/** Get currency for a ticker */
-export function getTickerCurrency(ticker: string): "INR" | "USD" {
-  return isIndianTicker(ticker) ? "INR" : "USD";
-}

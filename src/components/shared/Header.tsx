@@ -16,6 +16,7 @@ import {
 import { logAuditEvent } from "@/lib/client/audit";
 import { useNewsFeed } from "@/lib/hooks/use-news-feed";
 import { useNotifications } from "@/lib/hooks/use-notifications";
+import { marketOf } from "@/lib/market/constants";
 import { useAppStore } from "@/lib/stores/app-store";
 import { createClient } from "@/lib/supabase/client";
 
@@ -46,10 +47,7 @@ export function Header() {
   const notifications = useNotifications();
   const unreadNotifications = notifications.unread;
   const preferredMarket =
-    user?.preferences.defaultMarket === "NSE" ||
-    user?.preferences.defaultMarket === "BSE"
-      ? "india"
-      : "global";
+    user && marketOf(user.preferences.defaultMarket) === "india" ? "india" : "global";
   const headlinesQuery = useNewsFeed(preferredMarket, "stock market");
   const headlines = (headlinesQuery.data?.articles ?? [])
     .slice(0, 6)

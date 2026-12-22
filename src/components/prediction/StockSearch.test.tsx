@@ -44,6 +44,16 @@ describe("StockSearch keyboard and request states", () => {
     expect(document.activeElement).toBe(input);
   });
 
+  it.each([
+    ["AAPL", "NASDAQ", "US"],
+    ["TCS.NS", "NSE", "NSE"],
+  ])("shows a %s result inferred as %s with the exchange %s", async (symbol, exchange, shown) => {
+    search.hook.mockReturnValue({ data: { results: [{ symbol, name: "Example", exchange }] }, isLoading: false, isError: false, refetch: search.refetch });
+    render(<Form />);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: symbol } });
+    expect((await screen.findByRole("option")).textContent).toBe(`${symbol}Example${shown}`);
+  });
+
   it("closes with Escape without selecting or erasing the typed query", async () => {
     render(<Form />);
     const input = screen.getByRole("combobox") as HTMLInputElement;

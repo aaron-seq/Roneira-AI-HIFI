@@ -6,6 +6,7 @@ import {
   createSymbolConfig,
   getPeerConfigs,
   inferExchange,
+  timezoneOf,
 } from "@/lib/market/constants";
 import type {
   CandlePoint,
@@ -117,13 +118,8 @@ function quoteProvenance(config: QuoteConfig, raw: JsonRecord) {
     if (Number.isFinite(parsed.getTime())) timestamp = parsed.toISOString();
   }
 
-  const configuredTimezone = config.exchange === "NSE" || config.exchange === "BSE"
-    ? "Asia/Kolkata"
-    : config.exchange === "NASDAQ" || config.exchange === "NYSE"
-      ? "America/New_York"
-      : null;
   const providerTimezone = raw.session_timezone ?? raw.exchange_timezone;
-  let sessionTimezone = typeof providerTimezone === "string" ? providerTimezone : configuredTimezone;
+  let sessionTimezone = typeof providerTimezone === "string" ? providerTimezone : timezoneOf(config.exchange);
   try {
     if (sessionTimezone) new Intl.DateTimeFormat("en-US", { timeZone: sessionTimezone }).format();
   } catch {
@@ -459,7 +455,8 @@ export class StockSearchError extends Error {
  * are dropped, as are crypto pairs (BTC-USD). US symbols have no suffix, apart
  * from share classes such as BRK.B.
  * Neither search provider says which US exchange a symbol trades on, so
- * inferExchange calls them all NASDAQ; NYSE shares its currency and session.
+ * inferExchange calls them all NASDAQ, which shares NYSE's currency and session.
+ * That value is stored; pages show it as "US" through exchangeLabel.
  */
 const SUPPORTED_LISTING = /^(?!.*-USD$)[A-Z0-9&-]+(\.(NS|BO|A|B))?$/;
 

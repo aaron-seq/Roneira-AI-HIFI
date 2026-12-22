@@ -1,6 +1,5 @@
+import { MARKET_TIMEZONE, marketOf, type Market } from "@/lib/market/constants";
 import type { MarketQuote } from "@/lib/market/types";
-
-export type Market = "india" | "us";
 
 export interface ArmedAlert {
   id: string;
@@ -15,11 +14,6 @@ export interface ArmedAlert {
 type AlertQuote = Pick<MarketQuote, "price" | "high" | "low" | "previousClose" | "timestamp"> & {
   sessionDate?: string | null;
   sessionTimezone?: string | null;
-};
-
-const MARKET_TIMEZONE: Record<Market, string> = {
-  india: "Asia/Kolkata",
-  us: "America/New_York",
 };
 
 /** Calendar date in the exchange's timezone, rather than the server's UTC day. */
@@ -84,10 +78,6 @@ function rangeSinceArming(alert: ArmedAlert, quote: AlertQuote, now: Date): [num
   if (!Number.isFinite(asOf) || asOf < armedAt.getTime()) return null;
   if (!Number.isFinite(quote.price) || quote.price <= 0) return null;
   return [quote.price, quote.price];
-}
-
-export function marketOf(exchange: string): Market {
-  return exchange === "NSE" || exchange === "BSE" ? "india" : "us";
 }
 
 /**

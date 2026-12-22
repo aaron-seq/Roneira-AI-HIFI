@@ -4,6 +4,7 @@ import {
   inferAssetType,
   inferCurrency,
   inferExchange,
+  marketOf,
 } from "@/lib/market/constants";
 
 describe("market symbol helpers", () => {
@@ -18,6 +19,14 @@ describe("market symbol helpers", () => {
   ])("classifies %s as %s for provider configuration", (symbol, exchange) => {
     expect(inferExchange(symbol)).toBe(exchange);
   });
+
+  it("maps exchanges to the market whose close triggers the alert run", () => {
+    expect(marketOf("NSE")).toBe("india");
+    expect(marketOf("BSE")).toBe("india");
+    expect(marketOf("NASDAQ")).toBe("us");
+    expect(marketOf("NYSE")).toBe("us");
+  });
+
   it("normalizes common US equity symbols for provider usage", () => {
     const config = createSymbolConfig("AAPL");
     expect(config.assetType).toBe("equity");
@@ -28,6 +37,9 @@ describe("market symbol helpers", () => {
 
   it("infers currencies for indian symbols", () => {
     expect(inferCurrency("RELIANCE.NS")).toBe("INR");
+    expect(inferCurrency("TCS.BO")).toBe("INR");
+    expect(inferCurrency("^INDIAVIX")).toBe("INR");
+    expect(inferCurrency("AAPL")).toBe("USD");
     expect(inferAssetType("RELIANCE.NS")).toBe("equity");
   });
 
@@ -38,6 +50,11 @@ describe("market symbol helpers", () => {
   it("reads the currency a crypto pair is quoted in", () => {
     expect(inferCurrency("BTC-EUR")).toBe("EUR");
     expect(inferCurrency("BTC-USD")).toBe("USD");
+  });
+
+  it("treats a BSE listing as Indian, not as a US stock", () => {
+    expect(createSymbolConfig("SBIN.BO")).toMatchObject({ exchange: "BSE", currency: "INR", providerSymbol: undefined });
+    expect(getPeerConfigs("SBIN.BO")).toEqual(getPeerConfigs("SBIN.NS"));
   });
 
   it("returns launch peer sets for live comparison tables", () => {

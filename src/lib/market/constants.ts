@@ -118,6 +118,45 @@ export const MARKET_OVERVIEW_SYMBOLS = [
 
 export const MOVER_SYMBOL_LIST = MOVER_SYMBOLS;
 
+/** The two stock markets the app covers. */
+export type Market = "india" | "us";
+
+export const MARKET_TIMEZONE: Record<Market, string> = {
+  india: "Asia/Kolkata",
+  us: "America/New_York",
+};
+
+/** The four exchange codes the holdings and watchlist tables accept. */
+const EXCHANGE_MARKET: Record<string, Market | undefined> = {
+  NSE: "india",
+  BSE: "india",
+  NASDAQ: "us",
+  NYSE: "us",
+};
+
+export function marketOf(exchange: string): Market {
+  return EXCHANGE_MARKET[exchange] ?? "us";
+}
+
+export function currencyOf(exchange: string): "INR" | "USD" {
+  return marketOf(exchange) === "india" ? "INR" : "USD";
+}
+
+/** null for any other exchange (LSE, COMEX): only the provider can say. */
+export function timezoneOf(exchange: string): string | null {
+  const market = EXCHANGE_MARKET[exchange];
+  return market ? MARKET_TIMEZONE[market] : null;
+}
+
+/**
+ * How to show an exchange that was inferred from the ticker. That cannot tell
+ * NASDAQ from NYSE, so both read "US". The stored value stays as it is. An
+ * exchange from the configs above is known: show it unchanged.
+ */
+export function exchangeLabel(exchange: string): string {
+  return EXCHANGE_MARKET[exchange] === "us" ? "US" : exchange;
+}
+
 export function inferExchange(symbol: string): string {
   if (symbol.endsWith(".NS")) return "NSE";
   if (symbol.endsWith(".BO")) return "BSE";
@@ -137,7 +176,7 @@ export function inferAssetType(symbol: string): QuoteConfig["assetType"] {
 }
 
 export function inferCurrency(symbol: string): string {
-  if (symbol.endsWith(".NS") || symbol.endsWith(".BO") || symbol === "^NSEI" || symbol === "^BSESN" || symbol === "^NSEBANK" || symbol === "^CNXMIDCAP" || symbol === "^INDIAVIX") {
+  if (currencyOf(inferExchange(symbol)) === "INR" || SYMBOL_CONFIG_MAP.get(symbol)?.currency === "INR") {
     return "INR";
   }
 
@@ -170,12 +209,12 @@ export function createSymbolConfig(symbol: string, overrides: Partial<QuoteConfi
     exchange,
     assetType,
     currency: inferCurrency(symbol),
-    providerSymbol: assetType === "equity" && !symbol.endsWith(".NS") && !symbol.endsWith(".BO") && !symbol.startsWith("^") ? symbol : overrides.providerSymbol,
+    providerSymbol: assetType === "equity" && marketOf(exchange) === "us" ? symbol : overrides.providerSymbol,
     ...overrides,
   };
 }
 
 export function getPeerConfigs(symbol: string): QuoteConfig[] {
-  const peers = symbol.endsWith(".NS") || symbol.endsWith(".BO") ? INDIA_PEERS : US_PEERS;
+  const peers = marketOf(inferExchange(symbol)) === "india" ? INDIA_PEERS : US_PEERS;
   return peers.map((peerSymbol) => createSymbolConfig(peerSymbol));
 }

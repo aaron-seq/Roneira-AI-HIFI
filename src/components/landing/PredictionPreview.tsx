@@ -4,9 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { inferCurrency } from "@/lib/market/constants";
 import type { PredictionResult } from "@/lib/market/types";
 import { unavailableReason } from "@/components/prediction/AnalysisMethod";
-import { formatPercent, formatPrice, getSignalBadgeClass, getTickerCurrency } from "@/lib/utils";
+import { formatPercent, formatPrice, getSignalBadgeClass } from "@/lib/utils";
 
 const PREVIEW_TICKERS = [
   { ticker: "AAPL", label: "Apple" },
@@ -199,7 +200,7 @@ export function PredictionPreview() {
 
             <div className="flex items-baseline gap-3">
               <span className="font-mono text-2xl font-semibold" data-financial style={{ color: "var(--color-brass-bright)" }}>
-                {getTickerCurrency(result.ticker) === "INR" ? "₹" : "$"}
+                {inferCurrency(result.ticker) === "INR" ? "₹" : "$"}
                 {formatPrice(result.predicted_price)}
               </span>
               <span

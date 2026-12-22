@@ -23,6 +23,7 @@ import { usePortfolio } from "@/lib/hooks/use-portfolio";
 import { requestErrorCopy } from "@/lib/client/fetch-json";
 import { useStockSearch } from "@/lib/hooks/use-prediction";
 import { buildPortfolioStories } from "@/lib/insights/stories";
+import { exchangeLabel } from "@/lib/market/constants";
 import { cn, formatCurrency, formatPercent, getPriceColor } from "@/lib/utils";
 
 // The schema's CHECK constraint allows exactly these; a free-text field let
@@ -523,7 +524,7 @@ export default function PortfolioPage() {
                         </p>
                       </div>
                       <span className="text-[10px]" style={{ color: "var(--color-text-faint)" }}>
-                        {result.exchange}
+                        {exchangeLabel(result.exchange)}
                       </span>
                     </button>
                   ))}
