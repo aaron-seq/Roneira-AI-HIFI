@@ -18,8 +18,8 @@ function renderWith(fetchMock: () => Promise<Response>) {
 describe("MarketPulse", () => {
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-  it("says prices are unavailable when the response has no index quotes", async () => {
-    renderWith(async () => Response.json({ data: [] }));
+  it("says prices are unavailable when the response has none of the indices shown", async () => {
+    renderWith(async () => Response.json({ data: [{ symbol: "^FTSE", name: "FTSE 100", price: 8000, changePercent: 1 }] }));
     expect(await screen.findByText(UNAVAILABLE)).toBeTruthy();
   });
 

@@ -21,17 +21,16 @@ def _fetch_row(monkeypatch, analysis):
     return screener.fetch_row("X.NS", "Large")
 
 
-def test_fallback_analysis_is_stored_as_unavailable_with_its_reason(monkeypatch):
+def test_fallback_analysis_is_stored_as_unavailable(monkeypatch):
     row = _fetch_row(monkeypatch, {
         "fallback": True, "fallback_reason": "inference_failed",
         "short_term_signal": {"signal": "HOLD", "score": 5.0},
         "long_term_signal": {"signal": "HOLD", "score": 5.0},
     })
     assert row["technical_signal"] is None
-    assert row["technical_signal_reason"] == "inference_failed"
+    assert "technical_signal_reason" not in row
 
 
 def test_real_hold_signal_is_kept(monkeypatch):
     row = _fetch_row(monkeypatch, {"short_term_signal": {"signal": "HOLD", "score": 5.0}})
     assert row["technical_signal"] == "HOLD"
-    assert row["technical_signal_reason"] is None
