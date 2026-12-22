@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useId, useState } from "react";
 import { Search } from "lucide-react";
+import { requestErrorCopy } from "@/lib/client/fetch-json";
 import { useStockSearch } from "@/lib/hooks/use-prediction";
 
 export interface StockOption {
@@ -25,6 +26,7 @@ export function StockSearch({
   const [activeIndex, setActiveIndex] = useState(-1);
   const deferredQuery = useDeferredValue(query);
   const search = useStockSearch(deferredQuery);
+  const failure = requestErrorCopy(search.error, "Stock search is unavailable. Try your search again.");
   const awaitingQuery = query.trim() !== deferredQuery.trim();
   const loading = awaitingQuery || search.isLoading;
   const options = loading || search.isError ? [] : search.data?.results ?? [];
@@ -87,9 +89,9 @@ export function StockSearch({
       {expanded && (
         <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border shadow-xl" style={{ background: "var(--color-surface-2)", borderColor: "var(--color-border)" }}>
           <p role="status" className="px-4 py-2 text-xs" style={{ color: "var(--color-text-muted)" }}>
-            {loading ? "Searching stocks…" : search.isError ? "Stock search is unavailable. Try your search again." : options.length ? `${options.length} stock${options.length === 1 ? "" : "s"} found` : "No stocks found. Try a ticker or another company name."}
+            {loading ? "Searching stocks…" : search.isError ? failure.message : options.length ? `${options.length} stock${options.length === 1 ? "" : "s"} found` : "No stocks found. Try a ticker or another company name."}
           </p>
-          {search.isError && <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => void search.refetch()} className="mx-4 mb-3 text-xs underline" style={{ color: "var(--color-text-primary)" }}>Retry stock search</button>}
+          {search.isError && failure.retry && <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => void search.refetch()} className="mx-4 mb-3 text-xs underline" style={{ color: "var(--color-text-primary)" }}>Retry stock search</button>}
           <ul id={`${id}-options`} role="listbox" aria-label="Stock search results">
             {!loading && !search.isError && options.map((stock, index) => (
               <li

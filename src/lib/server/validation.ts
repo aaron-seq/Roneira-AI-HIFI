@@ -11,7 +11,9 @@
  * keeps unbounded JSON out of the append-only audit_log.
  */
 import { z } from "zod";
+import { MAX_QUOTE_SYMBOLS, SYMBOL_PATTERN } from "@/lib/market/constants";
 import { TIMEFRAME_DAYS } from "@/lib/market/timeframe";
+import { MAX_NEWS_QUERY_LENGTH } from "@/lib/news/classify";
 
 /**
  * The audit_log.action_type values a client may post to /api/audit-log.
@@ -44,18 +46,13 @@ export const PREDICTION_MODELS = [
   "PVD_MOMENTUM",
 ] as const;
 
-/**
- * Ticker/symbol shape. Deliberately permissive about punctuation because real
- * symbols include suffixes and prefixes: RELIANCE.NS, ^NSEI, GC=F, BTC-USD,
- * EURUSD=X, DX-Y.NYB. The cap is what matters -- it stops absurd input being
- * forwarded into provider URLs.
- */
-const tickerSchema = z
+const tickerSchema = z.string().trim().regex(SYMBOL_PATTERN, "invalid ticker symbol");
+
+/** The comma-separated `symbols` parameter, parsed to a list. */
+export const quoteSymbolsSchema = z
   .string()
-  .trim()
-  .min(1)
-  .max(20)
-  .regex(/^[A-Za-z0-9.^=:-]+$/, "invalid ticker symbol");
+  .transform((value) => value.split(",").map((symbol) => symbol.trim()).filter(Boolean))
+  .pipe(z.array(tickerSchema).min(1).max(MAX_QUOTE_SYMBOLS));
 
 /** Audit payloads are attacker-influenced JSON landing in an append-only table. */
 const MAX_AUDIT_JSON_BYTES = 16_384;
@@ -102,7 +99,20 @@ export const searchQuerySchema = z
   .trim()
   .min(1)
   .max(32)
-  .regex(/^[A-Za-z0-9 .^=:&-]+$/, "invalid search query");
+  .regex(/^[A-Za-z0-9 .^=:&'’-]+$/, "invalid search query");
+
+/** Each distinct value is a cache key and a NewsAPI call (100 a day on the free plan). */
+export const newsQuerySchema = z.object({
+  market: z.enum(["global", "india"]).default("global"),
+  q: z.string().trim().max(MAX_NEWS_QUERY_LENGTH).default(""),
+  page: z.coerce.number().int().min(1).max(5).default(1),
+});
+
+/** The password is not trimmed: signup stores it exactly as typed. */
+export const loginRequestSchema = z.object({
+  username: z.string().trim().toLowerCase().min(1),
+  password: z.string().min(1),
+});
 
 export const historyQuerySchema = z.object({
   symbol: tickerSchema,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { MAX_QUOTE_SYMBOLS, SYMBOL_PATTERN } from "@/lib/market/constants";
 import type { CandlePoint, MarketQuote, ScreenerResponse } from "@/lib/market/types";
 import { useAppStore } from "@/lib/stores/app-store";
 import { fetchJson } from "@/lib/client/fetch-json";
@@ -58,16 +59,31 @@ export function useCommoditiesForexData() {
 export function useLiveQuotes(symbols: string[]) {
   const userId = useAppStore((state) => state.user?.id ?? null);
   const authCacheEpoch = useAppStore((state) => state.authCacheEpoch);
+  // Holdings accept any ticker text. The route rejects a request that names one
+  // malformed symbol, so leave those out: that row shows as unpriced, not the book.
   const uniqueSymbols = Array.from(
-    new Set(symbols.map((symbol) => symbol.trim()).filter(Boolean))
+    new Set(symbols.map((symbol) => symbol.trim()).filter((symbol) => SYMBOL_PATTERN.test(symbol)))
   );
 
   return useQuery({
     queryKey: ["market", "quotes", uniqueSymbols.join(","), userId, authCacheEpoch],
-    queryFn: () =>
-      fetchJson<{ data: MarketQuote[] }>(
-        `/api/market-data?symbols=${encodeURIComponent(uniqueSymbols.join(","))}`
-      ),
+    queryFn: async () => {
+      const pages: MarketQuote[][] = [];
+      let failure: unknown;
+      // One at a time, so a long book does not multiply the load on the providers.
+      for (let start = 0; start < uniqueSymbols.length; start += MAX_QUOTE_SYMBOLS) {
+        const batch = uniqueSymbols.slice(start, start + MAX_QUOTE_SYMBOLS).join(",");
+        try {
+          const page = await fetchJson<{ data: MarketQuote[] }>(`/api/market-data?symbols=${encodeURIComponent(batch)}`);
+          pages.push(page.data);
+        } catch (error) {
+          failure ??= error;
+        }
+      }
+      // Symbols from a failed request show as unpriced; the rest keep their quotes.
+      if (pages.length === 0) throw failure;
+      return { data: pages.flat() };
+    },
     enabled: uniqueSymbols.length > 0,
     refetchInterval: 60_000,
   });

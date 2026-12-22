@@ -20,6 +20,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { InsightsStories } from "@/components/insights/InsightsStories";
 import { PortfolioHistory } from "@/components/portfolio/PortfolioHistory";
 import { usePortfolio } from "@/lib/hooks/use-portfolio";
+import { requestErrorCopy } from "@/lib/client/fetch-json";
 import { useStockSearch } from "@/lib/hooks/use-prediction";
 import { buildPortfolioStories } from "@/lib/insights/stories";
 import { cn, formatCurrency, formatPercent, getPriceColor } from "@/lib/utils";
@@ -91,6 +92,7 @@ export default function PortfolioPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const deferredSearch = useDeferredValue(search);
   const searchQuery = useStockSearch(deferredSearch);
+  const searchFailure = requestErrorCopy(searchQuery.error, "Stock search is unavailable.");
 
   const summary = portfolio.summary;
   const base = summary.base;
@@ -491,7 +493,7 @@ export default function PortfolioPage() {
 
               {search.trim() && searchQuery.isLoading && <p role="status" className="mb-4 text-xs">Searching stocks...</p>}
               {searchQuery.isError && search.trim() && <p role="alert" className="mb-4 text-xs">
-                Stock search is unavailable. Enter the holding details below or <button type="button" onClick={() => searchQuery.refetch()} className="underline">retry search</button>.
+                {searchFailure.message} You can enter the holding details below{searchFailure.retry && <> or <button type="button" onClick={() => searchQuery.refetch()} className="underline">retry search</button></>}.
               </p>}
               {search.trim() && searchQuery.data?.results.length === 0 && !searchQuery.isLoading && !searchQuery.isError && <p role="status" className="mb-4 text-xs">No stocks match this search. You can enter the holding details below.</p>}
 

@@ -17,8 +17,9 @@ import {
 } from "lucide-react";
 import { NewsSkeleton } from "@/components/ui/Skeletons";
 import { NewsStockChart } from "@/components/news/NewsStockChart";
+import { requestErrorCopy } from "@/lib/client/fetch-json";
 import { useNewsFeed } from "@/lib/hooks/use-news-feed";
-import { matchKnownStock } from "@/lib/news/classify";
+import { MAX_NEWS_QUERY_LENGTH, matchKnownStock } from "@/lib/news/classify";
 
 function getSentimentStyle(sentiment: "positive" | "negative" | "neutral") {
   switch (sentiment) {
@@ -56,6 +57,7 @@ export default function NewsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const newsQuery = useNewsFeed(activeTab, appliedSearch);
+  const failure = requestErrorCopy(newsQuery.error, "Live news is temporarily unavailable.");
   function clearSearch() { setSearchQuery(""); setAppliedSearch(""); }
 
   return (
@@ -106,6 +108,7 @@ export default function NewsPage() {
           <input
             type="text"
             aria-label="Search market news"
+            maxLength={MAX_NEWS_QUERY_LENGTH}
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search news..."
@@ -131,9 +134,9 @@ export default function NewsPage() {
         <div className="card flex flex-col items-center px-4 py-16" role="alert">
           <Newspaper className="mb-3 h-10 w-10" style={{ color: "var(--color-text-faint)" }} />
           <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
-            Live news is temporarily unavailable.
+            {failure.message}
           </p>
-          <button onClick={() => newsQuery.refetch()} disabled={newsQuery.isFetching} className="mt-3 rounded-lg border px-3 py-2 text-sm">Retry news</button>
+          {failure.retry && <button onClick={() => newsQuery.refetch()} disabled={newsQuery.isFetching} className="mt-3 rounded-lg border px-3 py-2 text-sm">Retry news</button>}
         </div>
       ) : (
         <div className="space-y-4">

@@ -48,6 +48,35 @@ describe("live quote request behavior", () => {
     expect(result.current.data).toEqual(payload);
   });
 
+  it("splits a long list into requests the route accepts and merges the quotes", async () => {
+    const fetchMock = vi.fn(async (input: string) => Response.json({
+      data: new URL(input, "https://app.example.test").searchParams.get("symbols")!.split(",").map((symbol) => ({ symbol })),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const symbols = Array.from({ length: 120 }, (_, n) => `S${n}.NS`);
+    const { result } = renderHook(() => useLiveQuotes(symbols), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(result.current.data?.data.map((quote) => quote.symbol)).toEqual(symbols);
+  });
+
+  it("keeps the quotes that arrived when a later request fails", async () => {
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce(Response.json({ data: [{ symbol: "S0.NS" }] }))
+      .mockResolvedValueOnce(Response.json({}, { status: 502 })));
+    const { result } = renderHook(() => useLiveQuotes(Array.from({ length: 51 }, (_, n) => `S${n}.NS`)), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual({ data: [{ symbol: "S0.NS" }] });
+  });
+
+  it("leaves out a malformed holding ticker so the rest of the book is still priced", async () => {
+    const fetchMock = vi.fn(async () => Response.json({ data: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderHook(() => useLiveQuotes(["M&M.NS", "MY FUND", "A,B"]), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/market-data?symbols=M%26M.NS", expect.anything());
+  });
+
   it.each([502, 503])("surfaces an unavailable provider (%s) as an error instead of an empty successful book", async (status) => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status })));
     const { result } = renderHook(() => useLiveQuotes(["TCS.NS"]), { wrapper });
@@ -64,7 +93,7 @@ describe("live quote request behavior", () => {
     const { result } = renderHook(() => useMarketOverviewData(), { wrapper });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
-    // Pages such as the watchlist quick-predict render `message` directly.
+    // Settings renders `message` directly.
     expect(result.current.error).toMatchObject({
       status: 503, code: "ML_SERVICE_CONFIGURATION_ERROR", message: "Market service is not configured.",
     });

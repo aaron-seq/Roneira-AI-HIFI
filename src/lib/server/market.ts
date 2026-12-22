@@ -5,6 +5,7 @@ import {
   MOVER_SYMBOL_LIST,
   createSymbolConfig,
   getPeerConfigs,
+  inferExchange,
 } from "@/lib/market/constants";
 import type {
   CandlePoint,
@@ -440,11 +441,32 @@ export function dedupeBySymbol(results: StockSearchResult[]): StockSearchResult[
   return Array.from(new Map(results.map((row) => [row.symbol, row])).values());
 }
 
+export class StockSearchError extends Error {
+  readonly status: 502 | 503;
+
+  constructor(readonly code: "SEARCH_NOT_CONFIGURED" | "SEARCH_UNAVAILABLE") {
+    super(code === "SEARCH_NOT_CONFIGURED"
+      ? "Stock search is not configured."
+      : "Stock search is temporarily unavailable.");
+    this.name = "StockSearchError";
+    this.status = code === "SEARCH_NOT_CONFIGURED" ? 503 : 502;
+  }
+}
+
+/**
+ * NSE, BSE and US listings, the only ones the portfolio and watchlist tables
+ * accept and the app prices. Other listings carry an exchange suffix (VOD.L) and
+ * are dropped, as are crypto pairs (BTC-USD). US symbols have no suffix, apart
+ * from share classes such as BRK.B.
+ * Neither search provider says which US exchange a symbol trades on, so
+ * inferExchange calls them all NASDAQ; NYSE shares its currency and session.
+ */
+const SUPPORTED_LISTING = /^(?!.*-USD$)[A-Z0-9&-]+(\.(NS|BO|A|B))?$/;
+
+/** Throws StockSearchError, which is never cached, unless a provider answered. */
 export async function searchStocks(query: string): Promise<StockSearchResult[]> {
   return getCachedValue(`search:${query.toLowerCase()}`, SEARCH_TTL_MS, async () => {
-    if (!query.trim()) {
-      return [];
-    }
+    let answered = false;
 
     if (FINNHUB_API_KEY) {
       try {
@@ -453,10 +475,9 @@ export async function searchStocks(query: string): Promise<StockSearchResult[]> 
             query
           )}&token=${FINNHUB_API_KEY}`
         );
-        const rows = Array.isArray(payload.result)
-          ? (payload.result as JsonRecord[])
-          : [];
-        const mapped = rows
+        if (!Array.isArray(payload.result)) throw new Error("No result list");
+        answered = true;
+        const mapped = (payload.result as JsonRecord[])
           .filter(
             (row) =>
               row.type === "Common Stock" ||
@@ -466,16 +487,11 @@ export async function searchStocks(query: string): Promise<StockSearchResult[]> 
           .map((row) => ({
             symbol: String(row.symbol || ""),
             name: String(row.description || row.symbol || ""),
-            exchange:
-              typeof row.symbol === "string" && row.symbol.endsWith(".NS")
-                ? "NSE"
-                : typeof row.symbol === "string" && row.symbol.endsWith(".BO")
-                  ? "BSE"
-                  : "NASDAQ",
+            exchange: inferExchange(String(row.symbol || "")),
             type: String(row.type || "Equity"),
             provider: "finnhub" as const,
           }))
-          .filter((row) => row.symbol.length > 0);
+          .filter((row) => SUPPORTED_LISTING.test(row.symbol));
 
         // Dedupe before truncating so we return 8 distinct symbols, not 8 rows
         // that might collapse into fewer.
@@ -488,52 +504,56 @@ export async function searchStocks(query: string): Promise<StockSearchResult[]> 
       }
     }
 
-    if (!ALPHA_VANTAGE_API_KEY) {
-      return [];
+    if (ALPHA_VANTAGE_API_KEY) {
+      try {
+        const payload = await fetchJson(
+          `https://www.alphavantage.co/query?function=SYMBOL_SEARCH&keywords=${encodeURIComponent(
+            query
+          )}&apikey=${ALPHA_VANTAGE_API_KEY}`
+        );
+        // Over quota it answers 200 with a Note or Information text instead.
+        if (!Array.isArray(payload.bestMatches)) throw new Error("No match list");
+        return dedupeBySymbol(
+          (payload.bestMatches as JsonRecord[])
+            .map((row) => {
+              // Alpha Vantage writes BSE listings as TCS.BSE; the rest of the app uses TCS.BO.
+              const symbol = String(row["1. symbol"] || "").replace(/\.BSE$/, ".BO");
+              return {
+                symbol,
+                name: String(row["2. name"] || symbol),
+                exchange: inferExchange(symbol),
+                type: String(row["3. type"] || "Equity"),
+                currency:
+                  typeof row["8. currency"] === "string"
+                    ? row["8. currency"]
+                    : undefined,
+                provider: "alpha-vantage" as const,
+              };
+            })
+            .filter((row) => SUPPORTED_LISTING.test(row.symbol))
+        ).slice(0, 8);
+      } catch {
+        // Reported below unless Finnhub answered.
+      }
     }
 
-    try {
-      const payload = await fetchJson(
-        `https://www.alphavantage.co/query?function=SYMBOL_SEARCH&keywords=${encodeURIComponent(
-          query
-        )}&apikey=${ALPHA_VANTAGE_API_KEY}`
-      );
-      const rows = Array.isArray(payload.bestMatches)
-        ? (payload.bestMatches as JsonRecord[])
-        : [];
-      return dedupeBySymbol(
-        rows.map((row) => ({
-          symbol: String(row["1. symbol"] || ""),
-          name: String(row["2. name"] || row["1. symbol"] || ""),
-          exchange: String(row["4. region"] || "NASDAQ"),
-          type: String(row["3. type"] || "Equity"),
-          currency:
-            typeof row["8. currency"] === "string"
-              ? row["8. currency"]
-              : undefined,
-          provider: "alpha-vantage" as const,
-        }))
-      ).slice(0, 8);
-    } catch {
-      return [];
-    }
+    if (answered) return [];
+    throw new StockSearchError(
+      FINNHUB_API_KEY || ALPHA_VANTAGE_API_KEY
+        ? "SEARCH_UNAVAILABLE"
+        : "SEARCH_NOT_CONFIGURED"
+    );
   });
 }
 
-function getHistoryOutputSize(range: string) {
-  switch (range) {
-    case "1month":
-      return 30;
-    case "3month":
-      return 90;
-    case "6month":
-      return 180;
-    case "1year":
-      return 365;
-    default:
-      return 120;
-  }
-}
+/** Calendar days per range, matching the yfinance periods /history uses in ml/app/main.py. */
+const HISTORY_RANGE_DAYS: Record<string, number> = {
+  "1month": 31,
+  "3month": 92,
+  "6month": 183,
+  "1year": 366,
+  "2year": 731,
+};
 
 async function fetchTwelveHistory(
   config: QuoteConfig,
@@ -546,12 +566,18 @@ async function fetchTwelveHistory(
   }
 
   try {
+    // Interval names and start_date: https://twelvedata.com/docs/market-data/time-series
+    // Ours match except hourly. With a start date and no outputsize the provider
+    // returns every bar up to now, at most 5000: enough for each pair the UI sends.
+    const startDate = new Date(Date.now() - HISTORY_RANGE_DAYS[range] * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
     const payload = await fetchJson(
       `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(
         providerSymbol
       )}&interval=${encodeURIComponent(
-        interval
-      )}&outputsize=${getHistoryOutputSize(range)}&timezone=UTC&apikey=${TWELVE_DATA_API_KEY}`
+        interval === "1hour" ? "1h" : interval
+      )}&start_date=${startDate}&timezone=UTC&apikey=${TWELVE_DATA_API_KEY}`
     );
     const values = Array.isArray(payload.values)
       ? (payload.values as JsonRecord[])

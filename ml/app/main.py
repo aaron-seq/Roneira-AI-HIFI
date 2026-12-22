@@ -102,7 +102,7 @@ gan_predictor = GANPredictor()
 
 # ========== Pydantic Models ==========
 class PredictionRequest(BaseModel):
-    ticker: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9.^=:-]+$")
+    ticker: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9.^=:&-]+$")
     timeframe: Literal["tomorrow", "1week", "1month", "3month", "6month", "1year", "1year_plus"] = "1month"
     model_type: Literal["LSTM", "RANDOM_FOREST", "GAN", "ENSEMBLE", "TECHNICAL", "PVD_MOMENTUM"] = "ENSEMBLE"
     include_pdm: bool = True

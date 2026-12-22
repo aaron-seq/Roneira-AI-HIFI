@@ -2,19 +2,24 @@ import { NextResponse } from "next/server";
 import { getQuoteHistory } from "@/lib/server/market";
 import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { mlServiceErrorResponse } from "@/lib/server/ml";
+import { formatIssues, historyQuerySchema } from "@/lib/server/validation";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const symbol = searchParams.get("symbol");
-  const interval = searchParams.get("interval") || "1day";
-  const range = searchParams.get("range") || "6month";
+  const parsed = historyQuerySchema.safeParse({
+    symbol: searchParams.get("symbol") ?? "",
+    interval: searchParams.get("interval") || undefined,
+    range: searchParams.get("range") || undefined,
+  });
 
-  if (!symbol) {
+  if (!parsed.success) {
     return NextResponse.json(
-      { error: "symbol is required" },
+      { error: formatIssues(parsed.error) },
       { status: 400 }
     );
   }
+
+  const { symbol, interval, range } = parsed.data;
 
   // Same tight upstream quota as /api/market-data; chart history is one
   // provider call per (symbol, interval, range) combination.

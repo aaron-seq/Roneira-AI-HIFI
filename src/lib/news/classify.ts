@@ -108,15 +108,18 @@ export function matchKnownStock(text: string): string | null {
   return null;
 }
 
+export const MAX_NEWS_QUERY_LENGTH = 100;
+
 /** Build the upstream news query, falling back to a market-appropriate default. */
 export function buildQuery(market: string, query: string) {
-  if (query.trim()) {
-    return query;
-  }
-
   if (market === "india") {
-    return "India stock market OR NSE OR BSE OR Sensex OR Nifty";
+    // Brackets or an unpaired quote in the search would break the grouping below.
+    let term = query.replace(/[()]/g, " ");
+    if (term.split('"').length % 2 === 0) term = term.replaceAll('"', " ");
+    return term.trim()
+      ? `(${term.trim()}) AND (India OR NSE OR BSE OR Sensex OR Nifty)`
+      : "India stock market OR NSE OR BSE OR Sensex OR Nifty";
   }
 
-  return "stock market OR equities OR investing";
+  return query.trim() ? query : "stock market OR equities OR investing";
 }

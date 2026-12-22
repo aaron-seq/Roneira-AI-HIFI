@@ -1,5 +1,16 @@
 import type { QuoteConfig } from "@/lib/market/types";
 
+/**
+ * Ticker/symbol shape. Deliberately permissive about punctuation because real
+ * symbols include suffixes and prefixes: RELIANCE.NS, M&M.NS, ^NSEI, GC=F,
+ * BTC-USD, EURUSD=X, DX-Y.NYB. The cap is what matters -- it stops absurd input
+ * being forwarded into provider URLs.
+ */
+export const SYMBOL_PATTERN = /^[A-Za-z0-9.^=:&-]{1,20}$/;
+
+/** Most symbols one /api/market-data request may name; useLiveQuotes splits longer lists. */
+export const MAX_QUOTE_SYMBOLS = 50;
+
 const INDIA_INDICES: QuoteConfig[] = [
   { symbol: "^NSEI", name: "NIFTY 50", exchange: "NSE", assetType: "index", currency: "INR", region: "india" },
   { symbol: "^BSESN", name: "SENSEX", exchange: "BSE", assetType: "index", currency: "INR", region: "india" },
