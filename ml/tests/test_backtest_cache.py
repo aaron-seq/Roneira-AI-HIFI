@@ -19,7 +19,7 @@ def history(rows=900, shift=0):
 
 
 INVALID = ["empty", "short", "incomplete", "schema", "infinite", "zero",
-           "volume", "range", "date", "nat", "reversed", "duplicate", "numeric_index",
+           "volume", "date", "nat", "reversed", "duplicate", "numeric_index",
            "object_numeric_index", "mixed_numeric_index"]
 
 
@@ -33,8 +33,6 @@ def invalid_history(kind):
         frame.iloc[-1, frame.columns.get_loc("Close")] = np.inf if kind == "infinite" else 0
     elif kind == "volume":
         frame.iloc[-1, frame.columns.get_loc("Volume")] = -1
-    elif kind == "range":
-        frame.iloc[-1, frame.columns.get_loc("High")] = 1
     elif kind in {"date", "nat"}:
         stamps = list(frame.index)
         stamps[-1] = "not-a-date" if kind == "date" else pd.NaT
@@ -90,6 +88,28 @@ def test_unusable_existing_cache_gets_one_download_and_recovers(kind, tmp_path, 
     assert len(recovered["TEST"]) == 900
     download.assert_called_once_with("TEST", period="max")
     assert len(pd.read_csv(path)) == 900
+
+
+def test_adjusted_bars_outside_their_own_range_are_kept(download):
+    """Yahoo's adjustment rounds High just below Close, and a few real bars miss by more."""
+    frame = history()
+    frame.iloc[10, frame.columns.get_loc("High")] = np.nextafter(frame["Close"].iloc[10], 0)
+    frame.iloc[20, frame.columns.get_loc("High")] = frame["Close"].iloc[20] * 0.95
+    download.return_value = frame
+    assert len(backtest.load_frames(["TEST"], "max", False)["TEST"]) == 900
+
+
+def test_skipped_ticker_logs_our_reason_but_not_the_providers_message(download, caplog):
+    download.side_effect = [history(599), RuntimeError("https://provider.example/?key=abc")]
+    backtest.load_frames(["SHORT", "DOWN"], "max", False)
+    assert "SHORT (only 599 complete sessions)" in caplog.text
+    assert "DOWN (RuntimeError)" in caplog.text
+    assert "provider.example" not in caplog.text
+
+
+def test_cache_file_has_plain_line_endings(tmp_path, download):
+    backtest.load_frames(["TEST"], "max", False)
+    assert b"\r\r" not in (tmp_path / "TEST_max.csv").read_bytes()
 
 
 @pytest.mark.parametrize("rows", [600, 900])

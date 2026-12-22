@@ -144,7 +144,7 @@ python -m pytest tests/test_backtest.py tests/test_backtest_cache.py
 ```
 
 The legacy `.cache/backtest/` cache accepts at least 600 complete, finite OHLCV
-sessions with positive consistent prices, nonnegative volume and unique increasing
+sessions with positive prices, nonnegative volume and unique increasing
 timestamps. Missing or unusable caches get one download attempt per ticker/run;
 failed inputs are skipped and are not saved. Existing unusable bytes remain for
 inspection until a valid replacement succeeds. Valid ordinary caches are reused

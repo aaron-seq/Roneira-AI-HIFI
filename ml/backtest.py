@@ -426,28 +426,31 @@ def print_report(summary: dict, horizon: int) -> None:
     print()
 
 
+class UnusableHistory(ValueError):
+    """The message is written here, so unlike a provider error it is safe to log."""
+
+
 def _validated_history(frame: pd.DataFrame) -> pd.DataFrame:
     """Reject inputs that cannot form finite, chronological session windows."""
     columns = ["Open", "High", "Low", "Close", "Volume"]
     if not isinstance(frame, pd.DataFrame) or not set(columns).issubset(frame.columns):
-        raise ValueError("Missing OHLCV columns")
+        raise UnusableHistory("missing OHLCV columns")
     # Preserve the downloader's existing exclusion of incomplete price bars.
     frame = frame.dropna(subset=columns[:4]).copy()
     if len(frame) < 600:
-        raise ValueError("Fewer than 600 complete sessions")
+        raise UnusableHistory(f"only {len(frame)} complete sessions")
     if any(pd.api.types.is_number(stamp) for stamp in frame.index):
-        raise ValueError("Session timestamps must be dates")
+        raise UnusableHistory("session timestamps are not dates")
     frame.index = pd.to_datetime(frame.index, utc=True)
     if frame.index.hasnans or not frame.index.is_unique or not frame.index.is_monotonic_increasing:
-        raise ValueError("Sessions must be unique and increasing")
+        raise UnusableHistory("sessions are not unique and increasing")
     for column in columns:
         frame[column] = pd.to_numeric(frame[column], errors="raise")
     values = frame[columns].to_numpy(dtype=float)
-    prices = values[:, :4]
-    if (not np.isfinite(values).all() or (prices <= 0).any() or (values[:, 4] < 0).any()
-            or (values[:, 1] < prices.max(axis=1)).any()
-            or (values[:, 2] > prices.min(axis=1)).any()):
-        raise ValueError("Invalid OHLCV values")
+    # High and Low are not compared with Open and Close: Yahoo's adjusted bars
+    # miss by a rounding error in most tickers, and by more in a few old bars.
+    if not np.isfinite(values).all() or (values[:, :4] <= 0).any() or (values[:, 4] < 0).any():
+        raise UnusableHistory("invalid OHLCV values")
     return frame
 
 
@@ -456,7 +459,7 @@ def _cache_history(frame: pd.DataFrame, path: Path) -> None:
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(
-            mode="w", dir=path.parent, prefix=".backtest-", suffix=".csv", delete=False,
+            mode="w", newline="", dir=path.parent, prefix=".backtest-", suffix=".csv", delete=False,
         ) as file:
             temporary = Path(file.name)
             frame.to_csv(file)
@@ -464,6 +467,11 @@ def _cache_history(frame: pd.DataFrame, path: Path) -> None:
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+
+
+def _reason(error: Exception) -> str:
+    """Provider exception messages can contain URLs or payload excerpts."""
+    return str(error) if isinstance(error, UnusableHistory) else type(error).__name__
 
 
 def load_frames(tickers: list[str], period: str, refresh: bool) -> dict[str, pd.DataFrame]:
@@ -482,14 +490,13 @@ def load_frames(tickers: list[str], period: str, refresh: bool) -> dict[str, pd.
                 frames[ticker] = _validated_history(pd.read_csv(path, index_col=0))
                 continue
             except (OSError, ValueError, TypeError) as error:
-                logger.warning("Retrying unusable cache for %s (%s)", ticker, type(error).__name__)
+                logger.warning("Retrying unusable cache for %s (%s)", ticker, _reason(error))
         try:
             frame = _validated_history(yf.Ticker(ticker).history(period=period))
             _cache_history(frame, path)
         except Exception as error:
             # Preserve a previous cache on download/validation/write failure.
-            # Provider exception messages can contain URLs or payload excerpts.
-            logger.warning("Skipping unavailable history for %s (%s)", ticker, type(error).__name__)
+            logger.warning("Skipping unavailable history for %s (%s)", ticker, _reason(error))
             continue
         frames[ticker] = frame
     return frames
