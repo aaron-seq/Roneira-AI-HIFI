@@ -53,6 +53,9 @@ interface AppState {
   // User
   user: UserProfile | null;
   setUser: (user: UserProfile | null) => void;
+  // Set by AuthSync while the profile request has failed. `user` is null then
+  // too, but nobody signed out and the stored profile is unknown.
+  retryProfile: (() => Promise<void>) | null;
   // A full auth cache clear can occur without changing the current user ID.
   authCacheEpoch: number;
   advanceAuthCacheEpoch: () => void;
@@ -104,6 +107,7 @@ export const useAppStore = create<AppState>((set) => ({
   // User
   user: null,
   setUser: (user) => set({ user }),
+  retryProfile: null,
   authCacheEpoch: 0,
   advanceAuthCacheEpoch: () => set((state) => ({ authCacheEpoch: state.authCacheEpoch + 1 })),
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AuthRetryableFetchError, AuthSessionMissingError } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_USER_PREFERENCES, useAppStore, type UserProfile } from "@/lib/stores/app-store";
 import { AuthSync } from "./AuthSync";
@@ -33,7 +34,7 @@ describe("authentication cache and async profile isolation", () => {
     mock.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: mock.unsubscribe } } });
     mock.getUser.mockResolvedValue({ data: { user: { id: "alice", email: "alice@example.test", user_metadata: {} } } });
   });
-  afterEach(() => { cleanup(); client.clear(); useAppStore.getState().setUser(null); vi.unstubAllGlobals(); });
+  afterEach(() => { cleanup(); client.clear(); useAppStore.setState({ user: null, retryProfile: null }); vi.unstubAllGlobals(); });
 
   it.each([
     { name: "overview", useHook: useMarketOverviewData },
@@ -135,5 +136,73 @@ describe("authentication cache and async profile isolation", () => {
     expect(result.current.data).toEqual(current);
     await act(async () => { resolveOld(new Response(JSON.stringify({ results: [] }), { status: 200 })); });
     expect(result.current.data).toEqual(current);
+  });
+
+  const failures = [
+    ["returns an error", () => Promise.resolve({ data: null, error: { message: "upstream unavailable" } })],
+    ["throws", () => Promise.reject(new TypeError("Failed to fetch"))],
+  ] as const;
+
+  it.each(failures)("reports a failure instead of a default profile when the request %s, then recovers on retry", async (_case, fail) => {
+    useAppStore.getState().setUser(null);
+    mock.getUser.mockResolvedValue({ data: { user: { id: "alice", email: "alice@example.test", user_metadata: { full_name: "Sign-up name" } } } });
+    mock.maybeSingle.mockImplementation(fail);
+    render(<QueryClientProvider client={client}><AuthSync /></QueryClientProvider>);
+    await waitFor(() => expect(useAppStore.getState().retryProfile).not.toBeNull());
+    expect(useAppStore.getState().user).toBeNull();
+
+    // A second failure keeps the retry available.
+    await act(async () => { await useAppStore.getState().retryProfile!(); });
+    expect(useAppStore.getState().user).toBeNull();
+    expect(useAppStore.getState().retryProfile).not.toBeNull();
+
+    const stored = { ...account("alice"), role: "admin", preferences: { ...DEFAULT_USER_PREFERENCES, defaultMarket: "NYSE" } };
+    mock.maybeSingle.mockResolvedValue({ data: stored, error: null });
+    await act(async () => { await useAppStore.getState().retryProfile!(); });
+    expect(useAppStore.getState().user).toEqual(stored);
+    expect(useAppStore.getState().retryProfile).toBeNull();
+  });
+
+  it.each(failures)("keeps the profile this account already loaded when a refresh %s", async (_case, fail) => {
+    const loaded = { ...account("alice"), role: "admin" as const };
+    useAppStore.getState().setUser(loaded);
+    mock.maybeSingle.mockImplementation(fail);
+    render(<QueryClientProvider client={client}><AuthSync /></QueryClientProvider>);
+    await waitFor(() => expect(mock.maybeSingle).toHaveBeenCalledOnce());
+    await act(async () => {});
+    expect(useAppStore.getState().user).toEqual(loaded);
+    expect(useAppStore.getState().retryProfile).toBeNull();
+  });
+
+  it("drops the previous account when the next account's profile fails to load", async () => {
+    mock.getUser.mockResolvedValue({ data: { user: { id: "bob", email: "bob@example.test", user_metadata: {} } } });
+    mock.maybeSingle.mockImplementation(failures[0][1]);
+    client.setQueryData(["portfolio", "holdings", "alice"], ["private-holding"]);
+    render(<QueryClientProvider client={client}><AuthSync /></QueryClientProvider>);
+    await waitFor(() => expect(useAppStore.getState().retryProfile).not.toBeNull());
+    expect(useAppStore.getState().user).toBeNull();
+    expect(client.getQueryData(["portfolio", "holdings", "alice"])).toBeUndefined();
+  });
+
+  it("still builds a profile from sign-up details when the account has no stored row", async () => {
+    useAppStore.getState().setUser(null);
+    mock.getUser.mockResolvedValue({ data: { user: { id: "alice", email: "alice@example.test", user_metadata: { full_name: "Sign-up name" } } } });
+    mock.maybeSingle.mockResolvedValue({ data: null, error: null });
+    render(<QueryClientProvider client={client}><AuthSync /></QueryClientProvider>);
+    await waitFor(() => expect(useAppStore.getState().user?.full_name).toBe("Sign-up name"));
+    expect(useAppStore.getState().retryProfile).toBeNull();
+  });
+
+  it.each([
+    ["an unreachable auth service as a failure", new AuthRetryableFetchError("Failed to fetch", 0), true],
+    ["a missing session as signed out", new AuthSessionMissingError(), false],
+  ])("treats %s", async (_case, error, failed) => {
+    useAppStore.getState().setUser(null);
+    mock.getUser.mockResolvedValue({ data: { user: null }, error });
+    render(<QueryClientProvider client={client}><AuthSync /></QueryClientProvider>);
+    await waitFor(() => expect(mock.getUser).toHaveBeenCalledOnce());
+    await act(async () => {});
+    expect(useAppStore.getState().user).toBeNull();
+    expect(useAppStore.getState().retryProfile !== null).toBe(failed);
   });
 });

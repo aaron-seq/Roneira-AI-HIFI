@@ -7,7 +7,7 @@ import { Header } from "@/components/shared/Header";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { useAppStore } from "@/lib/stores/app-store";
-import { type ReactNode } from "react";
+import { useTransition, type ReactNode } from "react";
 
 const pageTransition = {
   initial: { opacity: 0, x: 12 },
@@ -23,6 +23,24 @@ const pageTransition = {
   },
 };
 
+// These pages show the account's own data, so without a profile they would look empty.
+const ACCOUNT_PAGES = /^\/dashboard\/(portfolio|watchlist|audit-log|settings|admin)(\/|$)/;
+
+function ProfileLoadError({ retry }: { retry: () => Promise<void> }) {
+  const [retrying, startRetry] = useTransition();
+  return (
+    <div className="card mb-6 p-6" role="alert">
+      <p style={{ color: "var(--color-text-muted)" }}>
+        Your profile could not be loaded, so your account pages are hidden. Your
+        saved data has not been changed. Check your connection and try again.
+      </p>
+      <button onClick={() => startRetry(retry)} disabled={retrying} className="mt-3 rounded-lg border px-3 py-2 text-sm">
+        {retrying ? "Retrying..." : "Try again"}
+      </button>
+    </div>
+  );
+}
+
 export default function DashboardLayout({
   children,
 }: {
@@ -30,6 +48,7 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const sidebarCollapsed = useAppStore((s) => s.sidebarCollapsed);
+  const retryProfile = useAppStore((s) => s.retryProfile);
   const reducedMotion = useReducedMotion();
 
   return (
@@ -67,7 +86,8 @@ export default function DashboardLayout({
                 exit={reducedMotion ? { opacity: 1, x: 0, transition: { duration: 0 } } : "exit"}
                 className="min-w-0 p-4 sm:p-6"
               >
-                {children}
+                {retryProfile && <ProfileLoadError retry={retryProfile} />}
+                {!(retryProfile && ACCOUNT_PAGES.test(pathname)) && children}
               </motion.div>
             </AnimatePresence>
           </ErrorBoundary>

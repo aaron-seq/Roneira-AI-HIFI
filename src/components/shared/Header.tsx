@@ -30,6 +30,7 @@ export function Header() {
     setMobileSidebarOpen,
     setCommandPaletteOpen,
     setUser,
+    retryProfile,
   } = useAppStore();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -274,10 +275,10 @@ export function Header() {
               >
                 Notifications
               </div>
-              {notifications.isError ? (
+              {notifications.isError || retryProfile ? (
                 <div className="px-3 py-3 text-xs">
                   <p role="alert">Could not load notifications.</p>
-                  <button type="button" onClick={() => notifications.refetch()} className="mt-2 rounded px-2 py-1 text-info">Try again</button>
+                  <button type="button" onClick={() => void (retryProfile ?? notifications.refetch)()} className="mt-2 rounded px-2 py-1 text-info">Try again</button>
                 </div>
               ) : notifications.isLoading ? (
                 <p
