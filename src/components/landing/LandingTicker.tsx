@@ -10,7 +10,7 @@ export function LandingTicker() {
   const bySymbol = new Map((data?.data ?? []).map((quote) => [quote.symbol, quote]));
   const quotes = TICKER_SYMBOLS.map((symbol) => bySymbol.get(symbol)).filter(Boolean);
 
-  if (isError) {
+  if (isError || (!isLoading && quotes.length === 0)) {
     return (
       <div
         className="border-y py-3 text-center text-xs"
@@ -21,7 +21,7 @@ export function LandingTicker() {
     );
   }
 
-  if (isLoading || quotes.length === 0) {
+  if (isLoading) {
     return (
       <div className="flex gap-8 overflow-hidden py-3">
         {TICKER_SYMBOLS.map((symbol) => (
