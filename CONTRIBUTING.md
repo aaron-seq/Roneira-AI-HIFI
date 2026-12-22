@@ -107,7 +107,7 @@ clocks/data; test observable behavior rather than private helper exports.
 
 [Database testing](supabase/tests/README.md) covers disposable PostgreSQL/RLS and
 real GoTrue deletion. Never use production credentials or destructive hosted
-fixtures. CI runs web/build, ML, data, database, GoTrue and Trivy jobs; inspect the
+fixtures. CI runs web/build, ML, data, database, GoTrue, role-escalation and Trivy jobs; inspect the
 [workflow](.github/workflows/ci.yml) and actual run for scope/results. Hosted
 provider access, availability, browser usability and model quality need separate
 evidence. No coverage percentage or additional scanner is promised by this guide.
