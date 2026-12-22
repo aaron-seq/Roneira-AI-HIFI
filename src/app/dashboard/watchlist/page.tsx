@@ -18,7 +18,8 @@ import {
 import { Sparkline } from "@/components/shared/Sparkline";
 import { TableSkeleton } from "@/components/ui/Skeletons";
 import { Dialog } from "@/components/ui/Dialog";
-import { usePredictionMutation, useStockSearch } from "@/lib/hooks/use-prediction";
+import { requestErrorCopy } from "@/lib/client/fetch-json";
+import { useStockSearch } from "@/lib/hooks/use-prediction";
 import { useWatchlist } from "@/lib/hooks/use-watchlist";
 import { cn, formatPercent, formatPrice, getPriceColor } from "@/lib/utils";
 
@@ -31,12 +32,11 @@ export default function WatchlistPage() {
   const [alertInput, setAlertInput] = useState("");
   const [sortBy, setSortBy] = useState<"name" | "change" | "price">("name");
   const [actionError, setActionError] = useState<string | null>(null);
-  const [predictingTicker, setPredictingTicker] = useState<string | null>(null);
   const [addingStock, setAddingStock] = useState<string | null>(null);
   const [settingAlert, setSettingAlert] = useState(false);
   const deferredSearch = useDeferredValue(addSearch);
   const searchQuery = useStockSearch(deferredSearch);
-  const predictionMutation = usePredictionMutation();
+  const searchFailure = requestErrorCopy(searchQuery.error, "Stock search is unavailable.");
 
   const sortedRows = [...watchlist.rows].sort((left, right) => {
     if (sortBy !== "name") {
@@ -104,25 +104,6 @@ export default function WatchlistPage() {
       await watchlist.removeMutation.mutateAsync(id);
     } catch {
       setActionError("Could not remove this stock. Please try again.");
-    }
-  }
-
-  async function handleQuickPredict(ticker: string) {
-    setActionError(null);
-    setPredictingTicker(ticker);
-    try {
-      await predictionMutation.mutateAsync({
-        ticker,
-        timeframe: "1month",
-        model_type: "ENSEMBLE",
-      });
-      router.push(`/dashboard/predict?ticker=${encodeURIComponent(ticker)}`);
-    } catch (error) {
-      setActionError(
-        error instanceof Error ? error.message : `Could not run a prediction for ${ticker}.`
-      );
-    } finally {
-      setPredictingTicker(null);
     }
   }
 
@@ -287,19 +268,12 @@ export default function WatchlistPage() {
                             )}
                           </button>
                           <button
-                            onClick={() => handleQuickPredict(stock.ticker)}
-                            disabled={predictingTicker === stock.ticker}
-                            className="rounded p-1.5 transition-colors hover:bg-white/5 disabled:opacity-50"
-                            title="Quick predict"
+                            onClick={() => router.push(`/dashboard/predict?ticker=${encodeURIComponent(stock.ticker)}`)}
+                            className="rounded p-1.5 transition-colors hover:bg-white/5"
+                            title="Open in Predict"
                             aria-label={`Predict ${stock.ticker}`}
                           >
-                            <Brain
-                              className={cn(
-                                "h-3.5 w-3.5",
-                                predictingTicker === stock.ticker && "animate-pulse"
-                              )}
-                              style={{ color: "var(--color-brass)" }}
-                            />
+                            <Brain className="h-3.5 w-3.5" style={{ color: "var(--color-brass)" }} />
                           </button>
                           <button
                             onClick={() => handleRemoveStock(stock.id, stock.ticker)}
@@ -358,7 +332,7 @@ export default function WatchlistPage() {
               </div>
               {!addSearch.trim() && <p className="mb-3 text-sm" style={{ color: "var(--color-text-muted)" }}>Search by company name or symbol to add a stock.</p>}
               {addSearch.trim() && searchQuery.isLoading && <p role="status" className="mb-3 text-sm">Searching stocks...</p>}
-              {addSearch.trim() && searchQuery.isError && <p role="alert" className="mb-3 text-sm">Stock search is unavailable. <button onClick={() => searchQuery.refetch()} className="underline">Retry search</button></p>}
+              {addSearch.trim() && searchQuery.isError && <p role="alert" className="mb-3 text-sm">{searchFailure.message}{searchFailure.retry && <> <button onClick={() => searchQuery.refetch()} className="underline">Retry search</button></>}</p>}
               {actionError && <p role="alert" className="mb-3 text-sm" style={{ color: "var(--color-loss)" }}>{actionError}</p>}
               {addingStock && <p role="status" className="mb-3 text-sm">Adding {addingStock}...</p>}
               <div className="max-h-64 overflow-y-auto space-y-1">
