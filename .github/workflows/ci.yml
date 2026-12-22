@@ -74,6 +74,27 @@ jobs:
       - name: Run tests
         run: python -m pytest tests -q
 
+      # requirements.txt has version ranges and no transitive packages, and Trivy reads only
+      # exact `==` pins, so scan what pip installed. Trivy passes on an empty list; the grep
+      # for a transitive package fails the step instead.
+      - name: List installed packages
+        run: |
+          mkdir installed
+          pip freeze > installed/requirements.txt
+          grep '^starlette==' installed/requirements.txt
+
+      - name: Fail on fixable high or critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: "fs"
+          # Relative to the repository root: working-directory applies only to `run` steps.
+          scan-ref: "ml/installed"
+          scanners: "vuln"
+          format: "table"
+          severity: "CRITICAL,HIGH"
+          ignore-unfixed: true
+          exit-code: "1"
+
   # Public metadata and authored fixtures are testable without provider access.
   data:
     name: Data project CI
@@ -147,6 +168,31 @@ jobs:
       - name: Verify real Auth hard-delete and retained audit evidence
         run: python supabase/tests/run-gotrue-deletion.py --pull
 
+  # Local Supabase stack with its published default keys; never use hosted credentials here.
+  role-escalation:
+    name: Role escalation CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Start local Supabase
+        run: |
+          npm install --global supabase@3.7.0
+          supabase start -x realtime,storage-api,mailpit,postgres-meta,studio
+      - name: Verify that a user cannot become admin
+        run: |
+          eval "$(supabase status -o env)"
+          node scripts/check-role-escalation.mjs "$API_URL" "$ANON_KEY"
+
   # Repository-wide vulnerability scanning
   security:
     name: Security Scan
@@ -157,8 +203,8 @@ jobs:
       contents: read
     env:
       # Trivy skips npm devDependencies by default; lint and build tooling still runs in
-      # the web job and on Vercel. Python: only exact `==` pins in ml/requirements.txt are checked,
-      # and transitive packages are not resolved.
+      # the web job and on Vercel. Python: only exact `==` pins in ml/requirements.txt are checked
+      # here; the ml job scans every package that file installs.
       TRIVY_INCLUDE_DEV_DEPS: "true"
 
     steps:
@@ -197,7 +243,7 @@ jobs:
   deployment-check:
     name: Deployment file checks
     runs-on: ubuntu-latest
-    needs: [web, ml, data, database, auth-deletion, security]
+    needs: [web, ml, data, database, auth-deletion, role-escalation, security]
     if: github.ref == 'refs/heads/main'
 
     steps:
